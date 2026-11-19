@@ -7,6 +7,12 @@ import android.content.ClipboardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.provider.MediaStore;
+import android.util.Base64;
+import java.io.ByteArrayOutputStream;
+import java.io.InputStream;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -18,6 +24,7 @@ import android.webkit.WebViewClient;
 
 public class MainActivity extends Activity {
     private WebView web;
+    private static final int REQ_PHOTO = 7;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -43,7 +50,7 @@ public class MainActivity extends Activity {
                 return true;
             }
         });
-        web.addJavascriptInterface(new Bridge(this), "Android");
+        web.addJavascriptInterface(new Bridge(this, this), "Android");
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("file:///android_asset/index.html");
@@ -61,9 +68,59 @@ public class MainActivity extends Activity {
         else super.onBackPressed();
     }
 
+    void openPhotoPicker() {
+        Intent gallery = new Intent(Intent.ACTION_GET_CONTENT);
+        gallery.setType("image/*");
+        gallery.addCategory(Intent.CATEGORY_OPENABLE);
+        Intent chooser = Intent.createChooser(gallery, "صورة الدواء");
+        chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{new Intent(MediaStore.ACTION_IMAGE_CAPTURE)});
+        try {
+            startActivityForResult(chooser, REQ_PHOTO);
+        } catch (Exception e) {
+            try { startActivityForResult(gallery, REQ_PHOTO); } catch (Exception ignored) { }
+        }
+    }
+
+    @Override
+    protected void onActivityResult(int requestCode, int resultCode, Intent data) {
+        super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || data == null) return;
+        Bitmap bmp = null;
+        try {
+            if (data.getData() != null) {
+                Uri uri = data.getData();
+                BitmapFactory.Options o = new BitmapFactory.Options();
+                o.inJustDecodeBounds = true;
+                try (InputStream in = getContentResolver().openInputStream(uri)) { BitmapFactory.decodeStream(in, null, o); }
+                int sample = 1;
+                while (Math.max(o.outWidth, o.outHeight) / (sample * 2) >= 480) sample *= 2;
+                BitmapFactory.Options o2 = new BitmapFactory.Options();
+                o2.inSampleSize = sample;
+                try (InputStream in = getContentResolver().openInputStream(uri)) { bmp = BitmapFactory.decodeStream(in, null, o2); }
+            } else if (data.getExtras() != null) {
+                Object x = data.getExtras().get("data");
+                if (x instanceof Bitmap) bmp = (Bitmap) x;
+            }
+        } catch (Exception ignored) { }
+        if (bmp == null) return;
+        int w = bmp.getWidth(), h = bmp.getHeight();
+        float sc = Math.min(1f, 480f / Math.max(w, h));
+        if (sc < 1f) bmp = Bitmap.createScaledBitmap(bmp, Math.round(w * sc), Math.round(h * sc), true);
+        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+        bmp.compress(Bitmap.CompressFormat.JPEG, 75, bo);
+        String url = "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP);
+        web.evaluateJavascript("window.onNativePhoto && window.onNativePhoto('" + url + "')", null);
+    }
+
     static class Bridge {
         private final Context ctx;
-        Bridge(Context c) { ctx = c.getApplicationContext(); }
+        private final MainActivity act;
+        Bridge(Context c, MainActivity a) { ctx = c.getApplicationContext(); act = a; }
+
+        @JavascriptInterface
+        public void pickPhoto() {
+            act.runOnUiThread(act::openPhotoPicker);
+        }
 
         @JavascriptInterface
         public void syncMeds(String json) {
