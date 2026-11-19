@@ -15,6 +15,9 @@ function load(){
   if(!d.settings.lang)d.settings.lang='ar';
   if(!d.settings.theme)d.settings.theme='light';
   if(!d.settings.snooze)d.settings.snooze=10;
+  var auto={'من الملف الشخصي':1,'depuis le profil':1,'from profile':1},gone={};
+  d.vitals=d.vitals.filter(function(v){if(v.type==='weight'&&auto[v.note]){gone[v.ts]=1;return false;}return true;});
+  d.hist=d.hist.filter(function(e){return !(e.k==='vital'&&e.type==='weight'&&gone[e.ts]);});
   if(!d.histSeeded){seedHist(d);d.histSeeded=true;}
   return d;
 }
@@ -476,15 +479,14 @@ function algList(p){var l=(p.alg||[]).map(function(k){return lk(ALG,k);});if(p.a
 function age(iso){if(!iso)return '';var b=new Date(iso+'T00:00'),n=new Date();var a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0?t('{0} سنة',a):'';}
 function vProfile(){
   var p=S.profile,h='<button class="btn sm link" data-act="closeSub" style="align-self:flex-start">'+chev(false)+'<span>'+t('رجوع')+'</span></button>';
-  var w=lastVital('weight');
   if(!p.name)return h+'<section class="card"><p class="empty">'+t('أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.')+'</p><button class="btn block" data-act="startWizard">'+t('إنشاء ملفي')+'</button></section>';
-  h+='<section class="card row"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px" aria-hidden="true">'+esc(p.name.charAt(0))+'</span>'+
+  h+='<section class="card row"><span class="thumb lg">'+I.user+'</span>'+
      '<div class="grow"><p class="t" style="font-size:19px">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender?t(p.gender):''].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
      '<button class="btn soft sm" data-act="editProfile">'+t('تعديل')+'</button></section>';
   var cl=condList(p),al=algList(p);
   h+='<section class="card"><dl class="kv"><dt>'+t('فصيلة الدم')+'</dt><dd>'+(p.blood?'<span dir="ltr">'+esc(p.blood)+'</span>':t('لا أعرف'))+'</dd>'+
      '<dt>'+t('الطول')+'</dt><dd>'+(p.height?esc(p.height)+' '+t('سم'):'—')+'</dd>'+
-     '<dt>'+t('الوزن')+'</dt><dd>'+(w?esc(w.value)+' '+t('كغ'):(p.weight?esc(p.weight)+' '+t('كغ'):'—'))+'</dd></dl></section>';
+     '<dt>'+t('الوزن')+'</dt><dd>'+(p.weight?esc(p.weight)+' '+t('كغ'):'—')+'</dd></dl></section>';
   h+='<h2 class="sec">'+t('معلومات طبية')+'</h2><section class="card"><dl class="kv">'+
      '<dt>'+t('أمراض مزمنة')+'</dt><dd>'+esc(cl.length?cl.join(sep()):(p.condNone?t('لا يوجد'):'—'))+'</dd>'+
      '<dt>'+t('حساسية')+'</dt><dd style="color:'+(al.length?'var(--danger)':'inherit')+'">'+esc(al.length?al.join(sep()):(p.algStatus==='no'?t('لا يوجد'):(p.algStatus==='unk'?t('لا أعرف'):'—')))+'</dd></dl></section>';
@@ -496,7 +498,7 @@ function vProfile(){
 /* =================== SETTINGS =================== */
 function vSettings(){
   var p=S.profile,st=S.settings,h='';
-  h+='<section class="card"><button class="setrow" data-act="openProfile"><span class="avatar" aria-hidden="true">'+(p.name?esc(p.name.charAt(0)):I.user)+'</span><span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
+  h+='<section class="card"><button class="setrow" data-act="openProfile"><span class="ico">'+I.user+'</span><span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
   h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
   h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card"><p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
@@ -524,7 +526,6 @@ function render(){
   var title=sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
   document.getElementById('title').textContent=title;
   document.getElementById('subtitle').textContent=sub==='profile'?t('ملفك الطبي'):(tab==='today'?fmtDateObj(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):t(SUBT[tab]));
-  var av=document.getElementById('avatarBtn');if(p.name)av.textContent=p.name.charAt(0);else av.innerHTML=I.user;av.setAttribute('aria-label',t('ملفي'));
   document.querySelectorAll('#tabsIn button').forEach(function(b){if(b.dataset.tab===tab&&!sub)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 function go(x){tab=x;sub=null;render();window.scrollTo(0,0);}
@@ -694,7 +695,6 @@ function finishWizard(thenMed){
   if(d.cond.indexOf('diabetes')<0)delete d.dtype;
   delete d.conditions;delete d.allergies;d.done=true;S.profile=d;
   if(d.cond.indexOf('diabetes')>=0)vType='sugar';else if(d.cond.indexOf('bp')>=0)vType='bp';
-  if(d.weight&&!S.vitals.some(function(v){return v.type==='weight';})){var ts=Date.now();S.vitals.push({id:uid(),type:'weight',value:d.weight,note:t('من الملف الشخصي'),ts:ts});log({ts:ts,k:'vital',type:'weight',v:d.weight});}
   log({k:'profile'});W=null;save();renderWizard();
   if(thenMed){tab='meds';medSeg='meds';sub=null;render();ACT.addMed();}else{render();toast(t('تم حفظ ملفك'));}
 }
@@ -803,7 +803,6 @@ document.addEventListener('click',function(e){
   if(b.dataset.snz){S.settings.snooze=+b.dataset.snz;save();return render();}
   var f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id,b);}
 });
-document.getElementById('avatarBtn').addEventListener('click',function(){ACT.openProfile();});
 
 /* =================== in-app reminders =================== */
 var fired={};
