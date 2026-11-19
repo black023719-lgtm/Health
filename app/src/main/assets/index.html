@@ -96,6 +96,25 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mrow .row{justify-content:space-between}
 .toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 18px;border-radius:12px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .25s;z-index:20;white-space:nowrap}
 .toast.on{opacity:1}
+.wiz{position:fixed;inset:0;background:var(--bg);z-index:30;overflow-y:auto;display:flex;flex-direction:column}
+.wiz .in{max-width:520px;width:100%;margin:0 auto;padding:calc(env(safe-area-inset-top) + 18px) 20px 24px;display:flex;flex-direction:column;gap:16px;flex:1}
+.wiz .top{display:flex;align-items:center;gap:12px}
+.wiz .prog{flex:1;height:6px;border-radius:3px;background:#DCE4E2;overflow:hidden}
+.wiz .prog>div{height:100%;background:var(--brand);border-radius:3px}
+.wiz h2{margin:0;font-size:24px;line-height:1.35}
+.wiz .lead{margin:0;color:var(--muted);font-size:15px;line-height:1.7}
+.wiz .q{display:flex;flex-direction:column;gap:10px}
+.wiz .q>p{margin:0;font-size:16px;font-weight:700}
+.wiz .hint{margin:-4px 0 0;font-size:13px;color:var(--muted);line-height:1.6}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{min-height:48px;padding:0 16px;border-radius:14px;border:1.5px solid var(--line);background:#fff;color:var(--ink);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.opt[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand);font-weight:700}
+.opt[aria-pressed="true"]::before{content:"";width:8px;height:8px;border-radius:4px;background:var(--brand)}
+.opts.col{flex-direction:column}
+.opts.col .opt{width:100%;justify-content:flex-start;text-align:right;min-height:56px}
+.opt small{display:block;font-weight:400;color:var(--muted);font-size:12px}
+.wiz .foot{display:flex;gap:10px;margin-top:auto;padding-top:8px}
+.wiz .foot .btn{flex:1}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 </style>
 </head>
@@ -164,7 +183,7 @@ function connectDb(){
         var doc=db.collection('data/users/'+id).doc('state');
         return doc.get().then(function(snap){
           var d=snap&&(typeof snap.data==='function'?snap.data():snap);
-          if(d&&d.json){try{var x=JSON.parse(d.json);if(x&&x.meds){mem=x;try{localStorage.setItem(KEY,d.json);}catch(e){}S=load();render();}}catch(e){}}
+          if(d&&d.json){try{var x=JSON.parse(d.json);if(x&&x.meds){mem=x;try{localStorage.setItem(KEY,d.json);}catch(e){}S=load();if(W&&!W.edit&&S.profile.name){W=null;renderWizard();}render();}}catch(e){}}
           dbDoc=doc;
           if(!(d&&d.json)&&(S.meds.length||S.vitals.length||S.appts.length))save();
         });
@@ -468,6 +487,7 @@ function vReport(){
 function reportText(){
   var r=buildReport(repDays),p=S.profile,L=[];
   L.push('تقرير Health'+(p.name?' — '+p.name:'')+' ('+(repDays===1?'اليوم':'آخر '+repDays+' أيام')+')');
+  var cl=condList(p),al=algList(p);if(cl.length)L.push('أمراض مزمنة: '+cl.join('، '));if(al.length)L.push('حساسية: '+al.join('، '));
   if(r.due)L.push('الالتزام بالأدوية: '+Math.round(r.taken/r.due*100)+'٪ ('+r.taken+' من '+r.due+')');
   Object.keys(r.vitals).forEach(function(t){var v=r.vitals[t];L.push(TYPES[t].name+': آخر قراءة '+v.last.value+' '+TYPES[t].unit+'، '+v.count+' قراءة');});
   r.days.forEach(function(d){
@@ -484,21 +504,21 @@ function vProfile(){
   var p=S.profile,h='';
   var w=lastVital('weight');
   if(!p.name){
-    h+='<section class="card"><p class="empty">أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.</p><button class="btn block" data-act="editProfile">إنشاء ملفي</button></section>';
+    h+='<section class="card"><p class="empty">أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.</p><button class="btn block" data-act="startWizard">إنشاء ملفي</button></section>';
     return h;
   }
   h+='<section class="card row"><span aria-hidden="true" style="width:60px;height:60px;border-radius:30px;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:700;flex:none">'+esc(p.name.charAt(0))+'</span>'+
      '<div class="grow"><p class="t" style="font-size:19px">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
      '<button class="btn soft sm" data-act="editProfile">تعديل</button></section>';
+  var cl=condList(p),al=algList(p);
   h+='<section class="card"><dl class="kv">'+
-     '<dt>فصيلة الدم</dt><dd dir="ltr" style="text-align:right">'+esc(p.blood||'—')+'</dd>'+
+     '<dt>فصيلة الدم</dt><dd>'+(p.blood?'<span dir="ltr">'+esc(p.blood)+'</span>':'لا أعرف')+'</dd>'+
      '<dt>الطول</dt><dd>'+(p.height?esc(p.height)+' سم':'—')+'</dd>'+
      '<dt>الوزن</dt><dd>'+(w?esc(w.value)+' كغ':(p.weight?esc(p.weight)+' كغ':'—'))+'</dd>'+
      '</dl></section>';
   h+='<h2 class="sec">معلومات طبية</h2><section class="card"><dl class="kv">'+
-     '<dt>أمراض مزمنة</dt><dd>'+esc(p.conditions||'لا يوجد')+'</dd>'+
-     '<dt>حساسية</dt><dd style="color:'+(p.allergies?'var(--danger)':'inherit')+'">'+esc(p.allergies||'لا يوجد')+'</dd>'+
-     '<dt>ملاحظات</dt><dd>'+esc(p.notes||'—')+'</dd>'+
+     '<dt>أمراض مزمنة</dt><dd>'+esc(cl.length?cl.join('، '):(p.conditions||(p.condNone?'لا يوجد':'—')))+'</dd>'+
+     '<dt>حساسية</dt><dd style="color:'+(al.length||p.allergies?'var(--danger)':'inherit')+'">'+esc(al.length?al.join('، '):(p.allergies||(p.algStatus==='no'?'لا يوجد':(p.algStatus==='unk'?'لا أعرف':'—'))))+'</dd>'+
      '</dl></section>';
   if(S.meds.length){
     h+='<h2 class="sec">الأدوية الحالية</h2><section class="card list">';
@@ -507,11 +527,140 @@ function vProfile(){
   }
   if(p.ecName||p.ecPhone){
     var ph=(p.ecPhone||'').replace(/[^\d+]/g,'');
-    h+='<h2 class="sec">للطوارئ</h2><section class="card row"><div class="grow"><p class="t">'+esc(p.ecName||'جهة الاتصال')+'</p><p class="s" dir="ltr" style="text-align:right">'+esc(p.ecPhone||'')+'</p></div>'+
+    h+='<h2 class="sec">للطوارئ</h2><section class="card row"><div class="grow"><p class="t">'+esc(p.ecName||'جهة الاتصال')+(p.ecRel?' · '+esc(p.ecRel):'')+'</p><p class="s" dir="ltr" style="text-align:right">'+esc(p.ecPhone||'')+'</p></div>'+
        (ph?'<a class="btn sm" href="tel:'+esc(ph)+'">'+I.phone+'<span>اتصال</span></a>':'')+'</section>';
   }
   return h;
 }
+
+/* ---------- questionnaire ---------- */
+var COND=[['diabetes','السكري'],['bp','ضغط الدم المرتفع'],['heart','أمراض القلب'],['asthma','الربو أو حساسية الصدر'],['kidney','أمراض الكلى'],['thyroid','الغدة الدرقية'],['chol','ارتفاع الكوليسترول'],['epilepsy','الصرع'],['anemia','فقر الدم'],['joints','الروماتيزم أو المفاصل']];
+var ALG=[['penicillin','البنسلين'],['aspirin','الأسبرين'],['nsaid','مسكنات الالتهاب مثل الإيبوبروفين'],['sulfa','أدوية السلفا'],['nuts','المكسرات'],['eggs','البيض'],['milk','الحليب'],['seafood','المأكولات البحرية'],['dust','الغبار أو حبوب اللقاح']];
+var DTYPE=[['t1','النوع الأول','يحتاج إبر الإنسولين منذ البداية'],['t2','النوع الثاني','الأكثر شيوعاً، يُعالج غالباً بالحبوب'],['gest','سكري الحمل','يظهر أثناء الحمل'],['unk','لا أعرف','']];
+function condName(k){var x=COND.filter(function(c){return c[0]===k;})[0];return x?x[1]:k;}
+function algName(k){var x=ALG.filter(function(c){return c[0]===k;})[0];return x?x[1]:k;}
+function dtypeName(k){var x=DTYPE.filter(function(c){return c[0]===k;})[0];return x?x[1]:'';}
+function condList(p){
+  var l=(p.cond||[]).map(function(k){return k==='diabetes'&&p.dtype&&p.dtype!=='unk'?condName(k)+' ('+dtypeName(p.dtype)+')':condName(k);});
+  if(p.condOther)l.push(p.condOther);
+  return l;
+}
+function algList(p){var l=(p.alg||[]).map(algName);if(p.algOther)l.push(p.algOther);return l;}
+
+var W=null; // wizard state
+var STEPS=['name','basic','cond','alg','body','ec','done'];
+function startWizard(isEdit){
+  var p=S.profile||{};
+  W={i:isEdit?1:0,edit:!!isEdit,d:JSON.parse(JSON.stringify(p))};
+  if(!W.d.cond)W.d.cond=[];if(!W.d.alg)W.d.alg=[];
+  if(W.d.conditions&&!W.d.condOther&&!W.d.cond.length)W.d.condOther=W.d.conditions;
+  if(W.d.allergies&&!W.d.algOther&&!W.d.alg.length){W.d.algOther=W.d.allergies;W.d.algStatus='yes';}
+  renderWizard();
+}
+function opt(group,val,label,on,sub){return '<button type="button" class="opt" data-w="'+group+'" data-v="'+esc(val)+'" aria-pressed="'+(!!on)+'">'+(sub?'<span>'+label+'<small>'+sub+'</small></span>':label)+'</button>';}
+function wizBody(){
+  var d=W.d,st=STEPS[W.i],h='';
+  if(st==='name'){
+    h+='<h2>أهلاً بك في Health</h2><p class="lead">سنسألك بعض الأسئلة القصيرة عن صحتك، لنجهّز ملفك الطبي ونساعدك في متابعة أدويتك وقياساتك. معلوماتك تبقى على جهازك.</p>'+
+       '<div class="q"><label class="l" style="font-size:16px">ما اسمك؟<input id="w_name" autocomplete="name" placeholder="اكتب اسمك" value="'+esc(d.name||'')+'"></label></div>';
+  }else if(st==='basic'){
+    h+='<h2>معلومات أساسية</h2>'+
+       '<div class="q"><p>هل أنت ذكر أم أنثى؟</p><div class="opts">'+opt('gender','ذكر','ذكر',d.gender==='ذكر')+opt('gender','أنثى','أنثى',d.gender==='أنثى')+'</div></div>'+
+       '<div class="q"><label class="l" style="font-size:16px">ما تاريخ ميلادك؟<input id="w_birth" type="date" value="'+esc(d.birth||'')+'"></label><p class="hint">نستخدمه لحساب عمرك فقط.</p></div>';
+  }else if(st==='cond'){
+    var none=d.condNone;
+    h+='<h2>هل لديك أمراض مزمنة؟</h2><p class="lead">اختر كل ما ينطبق عليك. المرض المزمن هو الذي يستمر طويلاً ويحتاج متابعة أو دواءً دائماً.</p>'+
+       '<div class="q"><div class="opts">'+opt('condNone','1','لا، ليس لدي أي مرض مزمن',none)+'</div></div>'+
+       '<div class="q"><p>أو اختر من القائمة:</p><div class="opts">'+COND.map(function(c){return opt('cond',c[0],c[1],d.cond.indexOf(c[0])>=0);}).join('')+'</div></div>';
+    if(d.cond.indexOf('diabetes')>=0){
+      h+='<div class="q"><p>ما نوع السكري لديك؟</p><div class="opts col">'+DTYPE.map(function(t){return opt('dtype',t[0],t[1],d.dtype===t[0],t[2]);}).join('')+'</div></div>';
+    }
+    h+='<div class="q"><label class="l" style="font-size:16px">مرض آخر غير موجود في القائمة؟<input id="w_condOther" placeholder="اكتب اسم المرض، أو اتركه فارغاً" value="'+esc(d.condOther||'')+'"></label></div>';
+  }else if(st==='alg'){
+    h+='<h2>هل لديك حساسية؟</h2><p class="lead">الحساسية هي أن يسبب لك دواء أو طعام معين طفحاً أو حكة أو ضيقاً في التنفس أو تورماً.</p>'+
+       '<div class="q"><div class="opts">'+opt('algStatus','yes','نعم',d.algStatus==='yes')+opt('algStatus','no','لا',d.algStatus==='no')+opt('algStatus','unk','لا أعرف',d.algStatus==='unk')+'</div></div>';
+    if(d.algStatus==='yes'){
+      h+='<div class="q"><p>من ماذا؟ اختر كل ما ينطبق:</p><div class="opts">'+ALG.map(function(c){return opt('alg',c[0],c[1],d.alg.indexOf(c[0])>=0);}).join('')+'</div></div>'+
+         '<div class="q"><label class="l" style="font-size:16px">شيء آخر؟<input id="w_algOther" placeholder="مثلاً: دواء معين، أو نوع من الطعام" value="'+esc(d.algOther||'')+'"></label></div>';
+    }
+  }else if(st==='body'){
+    h+='<h2>الطول والوزن وفصيلة الدم</h2><p class="lead">إن كنت لا تعرف شيئاً منها فاتركه فارغاً، يمكنك إضافته لاحقاً.</p>'+
+       '<div class="two"><label class="l" style="font-size:16px">الطول بالسنتيمتر<input id="w_height" inputmode="decimal" placeholder="مثلاً 170" value="'+esc(d.height||'')+'"></label>'+
+       '<label class="l" style="font-size:16px">الوزن بالكيلوغرام<input id="w_weight" inputmode="decimal" placeholder="مثلاً 70" value="'+esc(d.weight||'')+'"></label></div>'+
+       '<div class="q"><p>فصيلة الدم</p><p class="hint">تجدها في نتيجة تحليل دم سابق أو في بطاقة التبرع بالدم.</p><div class="opts">'+
+       BLOOD.slice(1).map(function(b){return opt('blood',b,'<span dir="ltr">'+b+'</span>',d.blood===b);}).join('')+opt('blood','','لا أعرف',d.blood===''||d.blood==null)+'</div></div>';
+  }else if(st==='ec'){
+    h+='<h2>شخص نتصل به عند الطوارئ</h2><p class="lead">قريب أو صديق يمكن الاتصال به إذا احتجت مساعدة. هذه الخطوة اختيارية.</p>'+
+       '<label class="l" style="font-size:16px">اسمه<input id="w_ecName" placeholder="مثلاً: أخي أحمد" value="'+esc(d.ecName||'')+'"></label>'+
+       '<div class="q"><p>صلة القرابة</p><div class="opts">'+['الأب','الأم','الزوج أو الزوجة','الابن أو الابنة','الأخ أو الأخت','صديق'].map(function(x){return opt('ecRel',x,x,d.ecRel===x);}).join('')+'</div></div>'+
+       '<label class="l" style="font-size:16px">رقم هاتفه مع رمز الدولة<input id="w_ecPhone" type="tel" dir="ltr" placeholder="+253 77 00 00 00" value="'+esc(d.ecPhone||'')+'"></label>';
+  }else{
+    var cl=condList(d),al=algList(d);
+    h+='<h2>'+(W.edit?'راجع معلوماتك':'تم تجهيز ملفك')+'</h2><p class="lead">هذا ملخص ما أدخلته. يمكنك تعديله في أي وقت من «ملفي».</p>'+
+       '<section class="card"><dl class="kv"><dt>الاسم</dt><dd>'+esc(d.name||'—')+'</dd>'+
+       '<dt>أمراض مزمنة</dt><dd>'+esc(cl.length?cl.join('، '):(d.condNone?'لا يوجد':'—'))+'</dd>'+
+       '<dt>حساسية</dt><dd>'+esc(d.algStatus==='no'?'لا يوجد':(d.algStatus==='unk'?'لا أعرف':(al.length?al.join('، '):'—')))+'</dd>'+
+       '<dt>فصيلة الدم</dt><dd>'+(d.blood?'<span dir="ltr">'+esc(d.blood)+'</span>':'لا أعرف')+'</dd></dl></section>';
+    if(!W.edit)h+='<p class="lead">الخطوة التالية: أضف أدويتك ليذكّرك التطبيق بمواعيدها.</p>';
+  }
+  return h;
+}
+function renderWizard(){
+  var el=document.getElementById('wiz');
+  if(!W){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='wiz';el.className='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');el.setAttribute('aria-label','ملفي الطبي');document.body.appendChild(el);}
+  var st=STEPS[W.i],last=st==='done',first=W.i===0||(W.edit&&W.i===1);
+  var total=STEPS.length-1,pct=Math.round(W.i/total*100);
+  var skip=(st==='body'||st==='ec')&&!last;
+  el.innerHTML='<div class="in"><div class="top">'+(first?(W.edit?'<button class="icon-btn" type="button" aria-label="إغلاق" data-w="close">✕</button>':''):'<button class="icon-btn" type="button" aria-label="رجوع" data-w="back"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></button>')+
+    '<div class="prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div><span class="s" style="margin:0;white-space:nowrap">'+Math.min(W.i+1,total)+' من '+total+'</span></div>'+
+    wizBody()+
+    '<div class="foot">'+(last?'<button class="btn" type="button" data-w="finish">'+(W.edit?'حفظ':'ابدأ')+'</button>'+(W.edit?'':'<button class="btn soft" type="button" data-w="finishMed">أضف أول دواء</button>'):
+      '<button class="btn" type="button" data-w="next">التالي</button>'+(skip?'<button class="btn soft" type="button" data-w="next" data-skip="1">تخطَّ</button>':''))+'</div></div>';
+  el.scrollTop=0;
+  var f=el.querySelector('input');if(f&&W.i===0)setTimeout(function(){try{f.focus();}catch(e){}},50);
+}
+function readWizInputs(){
+  var el=document.getElementById('wiz');if(!el)return;
+  el.querySelectorAll('input[id^="w_"]').forEach(function(i){var k=i.id.slice(2);W.d[k]=(k==='height'||k==='weight')?toLatinDigits(i.value.trim()):i.value.trim();});
+}
+function wizValid(){
+  var st=STEPS[W.i],d=W.d;
+  if(st==='name'&&!d.name){toast('اكتب اسمك أولاً');return false;}
+  if(st==='cond'&&!d.condNone&&!d.cond.length&&!d.condOther){toast('اختر مرضاً أو «لا، ليس لدي»');return false;}
+  if(st==='cond'&&d.cond.indexOf('diabetes')>=0&&!d.dtype){toast('اختر نوع السكري');return false;}
+  if(st==='alg'&&!d.algStatus){toast('اختر نعم أو لا أو لا أعرف');return false;}
+  if(st==='alg'&&d.algStatus==='yes'&&!d.alg.length&&!d.algOther){toast('اختر نوع الحساسية أو اكتبه');return false;}
+  return true;
+}
+function finishWizard(thenMed){
+  readWizInputs();
+  var d=W.d;
+  if(d.algStatus!=='yes'){d.alg=[];d.algOther='';}
+  if(d.cond.indexOf('diabetes')<0)delete d.dtype;
+  delete d.conditions;delete d.allergies;
+  d.done=true;
+  S.profile=d;
+  if(d.cond.indexOf('diabetes')>=0)vType='sugar';else if(d.cond.indexOf('bp')>=0)vType='bp';
+  if(d.weight&&!S.vitals.some(function(v){return v.type==='weight';}))S.vitals.push({id:uid(),type:'weight',value:d.weight,note:'من الملف الشخصي',ts:Date.now()});
+  W=null;save();renderWizard();
+  if(thenMed){tab='meds';medSeg='meds';render();ACT.addMed();}else{render();toast('تم حفظ ملفك');}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-w]');if(!b||!W)return;
+  var g=b.dataset.w,v=b.dataset.v,d=W.d;
+  readWizInputs();
+  if(g==='next'){if(!b.dataset.skip&&!wizValid())return;W.i++;return renderWizard();}
+  if(g==='back'){W.i=Math.max(0,W.i-1);return renderWizard();}
+  if(g==='close'){W=null;return renderWizard();}
+  if(g==='finish')return finishWizard(false);
+  if(g==='finishMed')return finishWizard(true);
+  if(g==='cond'){var ix=d.cond.indexOf(v);if(ix>=0)d.cond.splice(ix,1);else{d.cond.push(v);d.condNone=false;}}
+  else if(g==='condNone'){d.condNone=!d.condNone;if(d.condNone){d.cond=[];d.condOther='';delete d.dtype;}}
+  else if(g==='alg'){var j=d.alg.indexOf(v);if(j>=0)d.alg.splice(j,1);else d.alg.push(v);}
+  else{d[g]=(d[g]===v&&g!=='blood')?'':v;}
+  renderWizard();
+},true);
 
 var TITLES={home:['',''],meds:['أدويتي','الأدوية والقياسات'],appts:['مواعيدي','مواعيد الأطباء والمراجعات'],report:['التقرير','ما أخذته من أدوية وما سجّلته من قياسات'],profile:['ملفي','ملفك الطبي']};
 function render(){
@@ -667,25 +816,8 @@ var ACT={
       });
   },
   delVital:function(id){ask('حذف هذه القراءة؟',function(){S.vitals=S.vitals.filter(function(v){return v.id!==id;});});},
-  editProfile:function(){
-    var p=S.profile;
-    var bl=BLOOD.map(function(b){return '<option value="'+b+'"'+(b===(p.blood||'')?' selected':'')+'>'+(b||'لا أعرف')+'</option>';}).join('');
-    var g=['','ذكر','أنثى'].map(function(x){return '<option value="'+x+'"'+(x===(p.gender||'')?' selected':'')+'>'+(x||'—')+'</option>';}).join('');
-    openForm('<h3>ملفي الطبي</h3>'+
-      '<label class="l">الاسم<input name="name" required value="'+esc(p.name||'')+'"></label>'+
-      '<div class="two"><label class="l">تاريخ الميلاد<input name="birth" type="date" value="'+esc(p.birth||'')+'"></label><label class="l">الجنس<select name="gender">'+g+'</select></label></div>'+
-      '<div class="two"><label class="l">الطول (سم)<input name="height" inputmode="decimal" value="'+esc(p.height||'')+'"></label><label class="l">الوزن (كغ)<input name="weight" inputmode="decimal" value="'+esc(p.weight||'')+'"></label></div>'+
-      '<label class="l">فصيلة الدم<select name="blood">'+bl+'</select></label>'+
-      '<label class="l">الأمراض المزمنة<textarea name="conditions" placeholder="مثلاً: سكري، ضغط">'+esc(p.conditions||'')+'</textarea></label>'+
-      '<label class="l">الحساسية<textarea name="allergies" placeholder="أدوية أو أطعمة تسبب لك حساسية">'+esc(p.allergies||'')+'</textarea></label>'+
-      '<label class="l">ملاحظات<textarea name="notes">'+esc(p.notes||'')+'</textarea></label>'+
-      '<label class="l">جهة اتصال للطوارئ<input name="ecName" placeholder="الاسم" value="'+esc(p.ecName||'')+'"></label>'+
-      '<label class="l">رقم هاتفها<input name="ecPhone" type="tel" dir="ltr" placeholder="+253 ..." value="'+esc(p.ecPhone||'')+'"></label>',
-      function(f){
-        ['name','birth','gender','height','weight','blood','conditions','allergies','notes','ecName','ecPhone'].forEach(function(k){S.profile[k]=k==='height'||k==='weight'?toLatinDigits(val(f,k)):val(f,k);});
-        toast('تم حفظ ملفك');
-      });
-  },
+  editProfile:function(){startWizard(true);},
+  startWizard:function(){startWizard(false);},
   copyReport:function(){
     var s=reportText();
     if(window.Android&&window.Android.copy){try{window.Android.copy(s);toast('تم نسخ التقرير');return;}catch(e){}}
@@ -722,6 +854,7 @@ function checkReminders(){
 setInterval(checkReminders,20000);checkReminders();
 
 render();
+if(!S.profile.name&&!S.profile.done)startWizard(false);
 syncNative();
 connectDb();
 })();
