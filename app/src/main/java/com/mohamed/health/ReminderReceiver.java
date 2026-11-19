@@ -63,7 +63,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         StringBuilder big = new StringBuilder();
         Bitmap photo = null;
         for (JSONObject m : left) {
-            if (ids.length() > 0) { ids.append(','); names.append("، "); big.append('\n'); }
+            if (ids.length() > 0) { ids.append(','); names.append("ar".equals(Reminders.lang(c)) ? "، " : ", "); big.append('\n'); }
             ids.append(m.optString("id"));
             names.append(m.optString("name"));
             big.append("• ").append(m.optString("name"));
@@ -71,7 +71,7 @@ public class ReminderReceiver extends BroadcastReceiver {
             if (!dose.isEmpty()) big.append(" — ").append(dose);
             if (photo == null) photo = decode(m.optString("photo"));
         }
-        String title = (isSnooze ? "تذكير مؤجل · " : "حان وقت الدواء · ") + slot.optString("label");
+        String title = (isSnooze ? Reminders.tr(c, "تذكير مؤجل · ", "Rappel reporté · ", "Snoozed reminder · ") : Reminders.tr(c, "حان وقت الدواء · ", "C’est l’heure du médicament · ", "Time for your medicine · ")) + slot.optString("label");
         String text = left.size() == 1 ? names + (left.get(0).optString("dose").isEmpty() ? "" : " — " + left.get(0).optString("dose")) : names.toString();
 
         Intent open = new Intent(c, MainActivity.class);
@@ -87,9 +87,9 @@ public class ReminderReceiver extends BroadcastReceiver {
                 .setCategory(Notification.CATEGORY_REMINDER)
                 .setAutoCancel(true)
                 .setContentIntent(tap)
-                .addAction(new Notification.Action.Builder(null, "أخذته", act(c, ActionReceiver.TAKE, slotId, ids.toString())).build())
-                .addAction(new Notification.Action.Builder(null, "تأجيل " + Reminders.SNOOZE_MIN + " د", act(c, ActionReceiver.SNOOZE, slotId, ids.toString())).build())
-                .addAction(new Notification.Action.Builder(null, "إيقاف التنبيه", act(c, ActionReceiver.SKIP, slotId, ids.toString())).build());
+                .addAction(new Notification.Action.Builder(null, Reminders.tr(c, "أخذته", "Pris", "Taken"), act(c, ActionReceiver.TAKE, slotId, ids.toString())).build())
+                .addAction(new Notification.Action.Builder(null, Reminders.tr(c, "تأجيل " + Reminders.snoozeMin(c) + " د", "Reporter " + Reminders.snoozeMin(c) + " min", "Snooze " + Reminders.snoozeMin(c) + " min"), act(c, ActionReceiver.SNOOZE, slotId, ids.toString())).build())
+                .addAction(new Notification.Action.Builder(null, Reminders.tr(c, "إيقاف التنبيه", "Arrêter", "Stop"), act(c, ActionReceiver.SKIP, slotId, ids.toString())).build());
         if (photo != null) {
             b.setLargeIcon(photo);
             if (left.size() == 1) {

@@ -78,7 +78,7 @@ public class MainActivity extends Activity {
         Intent gallery = new Intent(Intent.ACTION_GET_CONTENT);
         gallery.setType("image/*");
         gallery.addCategory(Intent.CATEGORY_OPENABLE);
-        Intent chooser = Intent.createChooser(gallery, "صورة الدواء");
+        Intent chooser = Intent.createChooser(gallery, Reminders.tr(this, "صورة الدواء", "Photo du médicament", "Medicine photo"));
         chooser.putExtra(Intent.EXTRA_INITIAL_INTENTS, new Intent[]{new Intent(MediaStore.ACTION_IMAGE_CAPTURE)});
         try {
             startActivityForResult(chooser, REQ_PHOTO);
@@ -133,6 +133,12 @@ public class MainActivity extends Activity {
             Reminders.save(ctx, json);
             Reminders.scheduleAll(ctx);
         }
+
+        @JavascriptInterface
+        public void setLang(String lang) { Reminders.prefs(ctx).edit().putString("lang", lang).apply(); }
+
+        @JavascriptInterface
+        public void setSnoozeMinutes(int min) { Reminders.prefs(ctx).edit().putInt("snoozeMin", Math.max(1, Math.min(120, min))).apply(); }
 
         @JavascriptInterface
         public void setDone(String day, String idsJson) { Reminders.setDone(ctx, day, idsJson); }

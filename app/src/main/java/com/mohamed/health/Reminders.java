@@ -21,12 +21,20 @@ import java.util.Set;
 final class Reminders {
     static final String CHANNEL = "meds2";
     static final String PREFS = "health";
-    static final int SNOOZE_MIN = 10;
+    static int snoozeMin(Context c) { return prefs(c).getInt("snoozeMin", 10); }
+
+    static String lang(Context c) { return prefs(c).getString("lang", "ar"); }
+
+    /** [ar, fr, en] */
+    static String tr(Context c, String ar, String fr, String en) {
+        String l = lang(c);
+        return "fr".equals(l) ? fr : ("en".equals(l) ? en : ar);
+    }
 
     static void ensureChannel(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null || nm.getNotificationChannel(CHANNEL) != null) return;
-        NotificationChannel ch = new NotificationChannel(CHANNEL, "تذكير الدواء", NotificationManager.IMPORTANCE_HIGH);
+        NotificationChannel ch = new NotificationChannel(CHANNEL, tr(c, "تذكير الدواء", "Rappel de médicament", "Medicine reminder"), NotificationManager.IMPORTANCE_HIGH);
         ch.enableVibration(true);
         ch.setVibrationPattern(new long[]{0, 300, 150, 300});
         nm.createNotificationChannel(ch);

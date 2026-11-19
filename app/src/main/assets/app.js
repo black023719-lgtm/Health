@@ -1,0 +1,829 @@
+(function(){
+'use strict';
+var lang='ar';
+/* =================== storage =================== */
+var KEY='health-app-v1',mem=null,VERSION='1.4';
+function load(){
+  var d=null;
+  try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
+  d=d||{};
+  ['meds','appts','vitals','hist'].forEach(function(k){if(!Array.isArray(d[k]))d[k]=[];});
+  ['taken','skip','snz','profile','settings'].forEach(function(k){if(!d[k]||typeof d[k]!=='object'||Array.isArray(d[k]))d[k]={};});
+  delete d.doctor;
+  var now=Date.now();
+  d.meds.forEach(function(m){if(!m.created)m.created=now;if(!m.form)m.form='tablet';if(m.qty==null)m.qty=1;});
+  if(!d.settings.lang)d.settings.lang='ar';
+  if(!d.settings.theme)d.settings.theme='light';
+  if(!d.settings.snooze)d.settings.snooze=10;
+  if(!d.histSeeded){seedHist(d);d.histSeeded=true;}
+  return d;
+}
+function seedHist(d){
+  var name={};d.meds.forEach(function(m){name[m.id]=m.name;});
+  Object.keys(d.taken).forEach(function(k){Object.keys(d.taken[k]).forEach(function(id){var at=d.taken[k][id];if(typeof at==='number')d.hist.push({ts:at,k:'take',name:name[id]||'',id:id,day:k});});});
+  Object.keys(d.skip).forEach(function(k){Object.keys(d.skip[k]).forEach(function(id){var at=d.skip[k][id];if(typeof at==='number')d.hist.push({ts:at,k:'skip',name:name[id]||'',id:id,day:k});});});
+  d.vitals.forEach(function(v){d.hist.push({ts:v.ts,k:'vital',type:v.type,v:v.value});});
+  d.hist.sort(function(a,b){return a.ts-b.ts;});
+}
+var S=load();
+var dbDoc=null,saveT=null;
+function save(){
+  mem=S;
+  if(S.hist.length>4000)S.hist=S.hist.slice(-4000);
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  syncNative();
+  if(dbDoc){clearTimeout(saveT);saveT=setTimeout(function(){try{dbDoc.set({json:JSON.stringify(S),at:Date.now()}).catch(function(){});}catch(e){}},600);}
+}
+function log(e){e.ts=e.ts||Date.now();S.hist.push(e);}
+function connectDb(){
+  try{
+    if(!window.claude||!window.claude.use)return;
+    Promise.all([window.claude.use('db'),window.claude.use('user')]).then(function(r){
+      var db=r[0],user=r[1];
+      if(!db||!user)return;
+      return user.id().then(function(id){
+        if(!id)return;
+        var doc=db.collection('data/users/'+id).doc('state');
+        return doc.get().then(function(snap){
+          var d=snap&&(typeof snap.data==='function'?snap.data():snap);
+          if(d&&d.json){try{var x=JSON.parse(d.json);if(x&&x.meds){mem=x;try{localStorage.setItem(KEY,d.json);}catch(e){}S=load();applyLang();if(W&&!W.edit&&S.profile.name){W=null;renderWizard();}render();}}catch(e){}}
+          dbDoc=doc;
+          if(!(d&&d.json)&&(S.meds.length||S.vitals.length||S.appts.length))save();
+        });
+      });
+    }).catch(function(){});
+  }catch(e){}
+}
+
+/* =================== native bridge =================== */
+function nativeOk(fn){return !!(window.Android&&typeof window.Android[fn]==='function');}
+function syncNative(){
+  try{
+    if(!nativeOk('syncMeds'))return;
+    if(nativeOk('setLang'))window.Android.setLang(lang);
+    if(nativeOk('setSnoozeMinutes'))window.Android.setSnoozeMinutes(+S.settings.snooze||10);
+    var out=slots().map(function(s){
+      return {id:'slot-'+s.time,time:s.time,label:fmtTime(s.time),meds:s.meds.map(function(m){return {id:m.id,name:m.name,dose:doseText(m),photo:m.photo||''};})};
+    });
+    window.Android.syncMeds(JSON.stringify(out));
+    syncDone();
+  }catch(e){}
+}
+function syncDone(){
+  try{
+    if(!nativeOk('setDone'))return;
+    var k=todayKey(),ids=Object.keys(takenOn(k)).concat(Object.keys(mapOn('skip',k)));
+    window.Android.setDone(k,JSON.stringify(ids));
+  }catch(e){}
+}
+
+/* =================== constants & helpers =================== */
+var FORMS={
+  tablet:{name:'حبة',unit:'حبة'},capsule:{name:'كبسولة',unit:'كبسولة'},syrup:{name:'شراب',unit:'مل'},injection:{name:'حقنة',unit:'حقنة'},
+  drops:{name:'قطرة',unit:'قطرة'},inhaler:{name:'بخاخ',unit:'بخة'},cream:{name:'مرهم أو كريم',unit:'دهان'},sachet:{name:'كيس أو فوار',unit:'كيس'},other:{name:'نوع آخر',unit:'جرعة'}
+};
+var UNITS=['ملغ','غ','ميكروغرام','مل','وحدة','٪'];
+var TYPES={bp:{name:'ضغط الدم',unit:'ملم زئبق'},sugar:{name:'السكر',unit:'ملغ/دل'},weight:{name:'الوزن',unit:'كغ'},temp:{name:'الحرارة',unit:'°م'}};
+var BLOOD=['','A+','A-','B+','B-','AB+','AB-','O+','O-'];
+var tab='today',vType='bp',medSeg='meds',repDays=7,histDays=14,histFilter='all',sub=null;
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function pad(n){return (n<10?'0':'')+n;}
+function dayKey(d){return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate());}
+function todayKey(){return dayKey(new Date());}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
+function toLatinDigits(s){return String(s).replace(/[٠-٩]/g,function(c){return '٠١٢٣٤٥٦٧٨٩'.indexOf(c);});}
+function sep(){return lang==='ar'?'، ':', ';}
+function loc(){return LANGS[lang].loc;}
+function fmtHM(h,m){var d=new Date(2000,0,1,h,m);try{return new Intl.DateTimeFormat(loc(),{hour:'numeric',minute:'2-digit',hour12:lang!=='fr'}).format(d);}catch(e){return (h%12||12)+':'+pad(m)+(h<12?' AM':' PM');}}
+function fmtTime(hm){if(!hm)return '';var p=hm.split(':');return fmtHM(+p[0],+p[1]);}
+function fmtClock(ts){var d=new Date(ts);return fmtHM(d.getHours(),d.getMinutes());}
+function fmtDateObj(d,opt){try{return new Intl.DateTimeFormat(loc(),opt||{weekday:'long',day:'numeric',month:'long'}).format(d);}catch(e){return d.toDateString();}}
+function fmtDate(iso){return fmtDateObj(new Date(iso+'T12:00'));}
+function fmtStamp(ts){
+  var d=new Date(ts),now=new Date(),y=new Date(now);y.setDate(now.getDate()-1);
+  var day=d.toDateString()===now.toDateString()?t('اليوم'):(d.toDateString()===y.toDateString()?t('أمس'):fmtDateObj(d,{day:'numeric',month:'short'}));
+  return day+' · '+fmtClock(ts);
+}
+function toast(msg){var el=document.getElementById('toast');el.textContent=msg;el.classList.add('on');clearTimeout(toast._t);toast._t=setTimeout(function(){el.classList.remove('on');},2200);}
+function formOf(m){return FORMS[m.form]||FORMS.other;}
+function doseText(m){
+  var parts=[];
+  if(m.amount)parts.push(m.amount+' '+(m.unit==='٪'?'%':t(m.unit||'ملغ')));
+  var f=formOf(m),q=+m.qty||1;
+  if(q===1&&m.form==='tablet')parts.push(t('حبة واحدة'));
+  else if(q===1&&m.form==='capsule')parts.push(t('كبسولة واحدة'));
+  else parts.push(q+' '+t('u_'+f.unit));
+  if(m.note)parts.push(m.note);
+  return parts.join(' · ');
+}
+function takenOn(k){return S.taken[k]||{};}
+function mapOn(kind,k){if(!S[kind])S[kind]={};return S[kind][k]||{};}
+function nowHM(){var n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes());}
+function minsSince(tm){var n=new Date(),p=tm.split(':');return n.getHours()*60+n.getMinutes()-(+p[0]*60+ +p[1]);}
+function slots(){
+  var g={};
+  S.meds.forEach(function(m){(g[m.time]=g[m.time]||[]).push(m);});
+  return Object.keys(g).sort().map(function(tm){return {time:tm,meds:g[tm].sort(function(a,b){return a.name<b.name?-1:1;})};});
+}
+/* status of every scheduled dose on day k */
+function dayStatus(k){
+  var isToday=k===todayKey(),hm=nowHM(),rows=[];
+  var end=new Date(k+'T23:59:59').getTime();
+  var tk=takenOn(k),sk=mapOn('skip',k),sz=mapOn('snz',k);
+  slots().forEach(function(s){
+    s.meds.forEach(function(m){
+      if((m.created||0)>end)return;
+      if(dayKey(new Date(m.created||0))===k&&!tk[m.id]&&!sk[m.id]){var c=new Date(m.created);if(pad(c.getHours())+':'+pad(c.getMinutes())>s.time)return;}
+      var z=sz[m.id]||{},x={m:m,time:s.time,n:z.n||0};
+      if(tk[m.id]){x.st='taken';x.at=tk[m.id];}
+      else if(sk[m.id]){x.st='skipped';x.at=sk[m.id];}
+      else if(isToday&&z.until&&z.until>Date.now()){x.st='snoozed';x.until=z.until;}
+      else if(isToday&&s.time>hm)x.st='upcoming';
+      else if(isToday&&minsSince(s.time)<=120)x.st='due';
+      else x.st='missed';
+      rows.push(x);
+    });
+  });
+  return rows;
+}
+function timesTxt(n){return lang==='ar'?(n===1?'مرة':(n===2?'مرتين':n+' مرات')):n;}
+function statusPill(x){
+  var s,c='';
+  if(x.st==='taken')s=typeof x.at==='number'?t('أكّدت · {0}',fmtClock(x.at)):t('أكّدت');
+  else if(x.st==='skipped'){s=t('أوقفت التنبيه');c=' warnp';}
+  else if(x.st==='snoozed'){s=t('مؤجلة حتى {0}',fmtClock(x.until));c=' wait';}
+  else if(x.st==='upcoming'){s=t('قادمة');c=' wait';}
+  else if(x.st==='due'){s=t('حان وقتها');c=' warnp';}
+  else {s=t('فاتت');c=' miss';}
+  if(x.n&&x.st!=='snoozed')s+=' · '+t('أُجّلت {0}',timesTxt(x.n));
+  return '<span class="pill'+c+'">'+esc(s)+'</span>';
+}
+function nextSlot(){
+  var day=dayStatus(todayKey());
+  var sn=day.filter(function(x){return x.st==='snoozed';}).sort(function(a,b){return a.until-b.until;});
+  var open=day.filter(function(x){return x.st==='upcoming'||x.st==='due';});
+  var late=open.filter(function(x){return x.st==='due';}).sort(function(a,b){return a.time<b.time?1:-1;});
+  if(late.length){var t1=late[0].time;return {time:t1,meds:late.filter(function(x){return x.time===t1;}).map(function(x){return x.m;})};}
+  if(sn.length){var u=sn[0].time;var l=sn.filter(function(x){return x.time===u;});return {time:u,snoozed:true,until:l[0].until,meds:l.map(function(x){return x.m;})};}
+  var up=open.sort(function(a,b){return a.time<b.time?-1:1;});
+  if(up.length){var v=up[0].time;return {time:v,meds:up.filter(function(x){return x.time===v;}).map(function(x){return x.m;})};}
+  return null;
+}
+function upcomingAppts(){var k=todayKey();return S.appts.filter(function(a){return a.date>=k;}).sort(function(a,b){return (a.date+a.time)<(b.date+b.time)?-1:1;});}
+function lastVital(type){var l=S.vitals.filter(function(v){return v.type===type;});return l.length?l[l.length-1]:null;}
+function bpStatus(v){var p=String(v).split('/');var s=+p[0],d=+p[1];if(!s||!d)return '';if(s>=140||d>=90)return 'مرتفع';if(s<90||d<60)return 'منخفض';if(s>=130||d>=85)return 'أعلى من الطبيعي قليلاً';return 'طبيعي';}
+function sugarStatus(v){v=+v;if(!v)return '';if(v<70)return 'منخفض';if(v>180)return 'مرتفع';return 'ضمن المعتاد';}
+function vitalStatus(type,val){return type==='bp'?bpStatus(val):(type==='sugar'?sugarStatus(val):'');}
+function okStatus(s){return s==='طبيعي'||s==='ضمن المعتاد';}
+function greeting(){return new Date().getHours()<12?t('صباح الخير'):t('مساء الخير');}
+
+var I={
+  pill:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg>',
+  syrup:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/><path d="M7 13h10"/></svg>',
+  drop:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
+  syringe:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 2l4 4M20 4l-9 9M15 5l4 4M10 8l6 6-7 7H3v-6z"/></svg>',
+  cal:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
+  pulse:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg>',
+  report:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3h9l4 4v14H6z"/><path d="M14 3v5h5M9 13h7M9 17h5"/></svg>',
+  sun:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
+  hist:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
+  gear:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  user:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
+  db:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
+  plus:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
+  trash:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
+  edit:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  cam:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  phone:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>',
+  check:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  clock:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
+};
+/* chevron pointing "back" (toward the start edge) and "forward" for the current direction */
+function chev(forward){var rtl=lang==='ar';var right=forward?!rtl:rtl;return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(right?'M9 6l6 6-6 6':'M15 6l-6 6 6 6')+'"/></svg>';}
+function formIcon(f){return f==='syrup'?I.syrup:(f==='drops'?I.drop:(f==='injection'?I.syringe:I.pill));}
+function thumb(m,big){return '<span class="thumb'+(big?' lg':'')+'">'+(m.photo?'<img alt="" src="'+esc(m.photo)+'">':formIcon(m.form))+'</span>';}
+
+/* =================== TODAY =================== */
+function ring(done,total,size){
+  size=size||128;var r=size/2-10,c=2*Math.PI*r,p=total?done/total:0,h=size/2;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="'+done+'/'+total+'" style="flex:none">'+
+    '<circle cx="'+h+'" cy="'+h+'" r="'+r+'" fill="none" stroke="currentColor" stroke-opacity=".25" stroke-width="12"/>'+
+    '<circle cx="'+h+'" cy="'+h+'" r="'+r+'" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 '+h+' '+h+')"/>'+
+    '<text x="50%" y="46%" text-anchor="middle" dominant-baseline="middle" fill="currentColor" font-size="30" font-weight="700" direction="ltr">'+done+'/'+total+'</text>'+
+    '<text x="50%" y="68%" text-anchor="middle" fill="currentColor" opacity=".8" font-size="12">'+esc(t('جرعات اليوم'))+'</text></svg>';
+}
+function vToday(){
+  var k=todayKey(),day=dayStatus(k),a=upcomingAppts()[0],h='';
+  var c={taken:0,skipped:0,missed:0,snoozed:0,upcoming:0,due:0};
+  day.forEach(function(x){c[x.st]++;});
+  var total=day.length;
+  if(!S.meds.length){
+    h+='<section class="hero"><p class="k">'+t('ابدأ من هنا')+'</p><h2>'+t('أضف أدويتك')+'</h2><p>'+t('ليذكّرك التطبيق بمواعيدها كل يوم ويتابع التزامك.')+'</p>'+
+       '<button class="btn light block" style="margin-top:12px" data-act="addMed">'+t('إضافة دواء')+'</button></section>';
+  }else{
+    var msg=(total&&c.taken===total)?t('أحسنت، أخذت كل جرعات اليوم'):(c.due?t('حان وقت جرعة لم تُسجَّل بعد'):(c.missed?t('لديك {0} جرعة فاتت ولم تُسجَّل',c.missed):(c.snoozed?t('لديك جرعة مؤجلة'):t('متبقٍ {0} جرعة اليوم',total-c.taken-c.skipped))));
+    h+='<section class="hero" style="display:flex;align-items:center;gap:16px">'+ring(c.taken,total)+
+       '<div class="grow"><p class="k">'+t('ملخص اليوم')+'</p><h2 style="font-size:18px;line-height:1.5">'+esc(msg)+'</h2>'+
+       '<div class="hstats"><span><b>'+c.taken+'</b>'+t('أُخذت')+'</span><span><b>'+(c.upcoming+c.snoozed+c.due)+'</b>'+t('متبقية')+'</span><span><b>'+(c.missed+c.skipped)+'</b>'+t('فاتت أو أُوقفت')+'</span></div></div></section>';
+  }
+  var next=nextSlot();
+  if(next){
+    var late=!next.snoozed&&next.time<=nowHM();
+    h+='<section class="card"><div class="slot-h"><p class="t">'+(next.snoozed?t('جرعة مؤجلة'):(late?t('جرعة متأخرة'):t('الجرعة القادمة')))+'</p><span class="pill'+(late?' warnp':'')+'">'+esc(next.snoozed?t('مؤجلة حتى {0}',fmtClock(next.until)):fmtTime(next.time))+'</span></div><div class="list">';
+    next.meds.forEach(function(m){h+='<div class="row">'+thumb(m,true)+'<div class="grow"><p class="t" style="font-size:17px">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p></div></div>';});
+    var ids=next.meds.map(function(m){return m.id;}).join(',');
+    h+='</div><div class="acts"><button class="btn" data-act="doTake" data-id="'+ids+'">'+I.check+'<span>'+(next.meds.length>1?t('أخذتها كلها'):t('أخذته'))+'</span></button>'+
+       (next.snoozed?'<button class="btn soft" data-act="doUnsnooze" data-id="'+ids+'">'+t('إلغاء التأجيل')+'</button>':'<button class="btn soft" data-act="snoozeMenu" data-id="'+ids+'">'+I.clock+'<span>'+t('تأجيل')+'</span></button>')+
+       '<button class="btn soft" data-act="doSkip" data-id="'+ids+'" style="color:var(--danger)">'+t('إيقاف')+'</button></div></section>';
+  }
+  if(S.meds.length){
+    h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('أدوية اليوم')+'</h2><button class="btn sm link" data-go="meds">'+t('عرض الكل')+'</button></div><section class="card list">';
+    day.forEach(function(x){h+='<div class="row">'+thumb(x.m)+'<div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div>'+statusPill(x)+'</div>';});
+    h+='</section>';
+  }
+  var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
+  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياسات اليوم')+'</h2><button class="btn sm link" data-act="addVital">'+I.plus+'<span>'+t('تسجيل')+'</span></button></div>';
+  if(tv.length){
+    h+='<div class="grid2">';
+    tv.slice().reverse().forEach(function(v){
+      var st=vitalStatus(v.type,v.value);
+      h+='<div class="card"><p class="s" style="margin:0">'+t(TYPES[v.type].name)+' · '+esc(fmtClock(v.ts))+'</p><p class="t" style="font-size:22px">'+esc(v.value)+' <small class="s" style="font-weight:400">'+t(TYPES[v.type].unit)+'</small></p>'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'')+'</div>';
+    });
+    h+='</div>';
+  }else h+='<section class="card"><p class="empty" style="padding:8px">'+t('لم تسجّل أي قياس اليوم.')+'</p></section>';
+  if(a)h+='<section class="card row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="s" style="margin:0">'+t('الموعد القادم')+'</p><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div></section>';
+  return h;
+}
+
+/* =================== MEDS =================== */
+function vMeds(){
+  var h='<div class="seg" role="group"><button data-seg="meds" aria-pressed="'+(medSeg==='meds')+'">'+t('الأدوية')+'</button><button data-seg="vitals" aria-pressed="'+(medSeg==='vitals')+'">'+t('القياسات')+'</button></div>';
+  return h+(medSeg==='meds'?vMedList():vVitals());
+}
+function vMedList(){
+  var day=dayStatus(todayKey()),h='',byId={};
+  day.forEach(function(x){byId[x.m.id]=x;});
+  var total=day.length,done=day.filter(function(x){return x.st==='taken';}).length;
+  if(S.meds.length){
+    h+='<section class="card"><p class="t">'+t('أخذت {0} من {1} جرعات اليوم',done,total)+'</p><div class="bar" aria-hidden="true"><div style="width:'+(total?Math.round(done/total*100):0)+'%"></div></div></section>';
+    slots().forEach(function(s){
+      var open=s.meds.filter(function(m){var x=byId[m.id];return x&&x.st!=='taken'&&x.st!=='skipped';});
+      h+='<section class="card"><div class="slot-h"><p class="time">'+esc(fmtTime(s.time))+'</p>'+(open.length>1?'<button class="btn sm" data-act="doTake" data-id="'+open.map(function(m){return m.id;}).join(',')+'">'+t('أخذتها كلها')+'</button>':'')+'</div><div class="list">';
+      s.meds.forEach(function(m){
+        var x=byId[m.id]||{st:'upcoming',m:m};
+        var btn=(x.st==='taken'||x.st==='skipped')?'<button class="btn sm soft" data-act="doseMenu" data-id="'+m.id+'">'+(x.st==='taken'?t('تم'):t('أُوقف'))+'</button>':'<button class="btn sm" data-act="doTake" data-id="'+m.id+'">'+t('أخذته')+'</button>';
+        h+='<div class="row">'+thumb(m)+'<div class="grow"><p class="t">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p>'+(x.st!=='upcoming'?statusPill(x):'')+'</div>'+btn+
+           '<button class="icon-btn" aria-label="'+esc(t('خيارات {0}',m.name))+'" data-act="doseMenu" data-id="'+m.id+'">'+I.more+'</button></div>';
+      });
+      h+='</div></section>';
+    });
+  }else h+='<section class="card"><p class="empty">'+t('لم تضف أي دواء بعد.')+'</p></section>';
+  h+='<div class="grid2"><button class="btn" data-act="addMed">'+I.plus+'<span>'+t('دواء واحد')+'</span></button><button class="btn soft" data-act="addGroup">'+I.plus+'<span>'+t('عدة أدوية معاً')+'</span></button></div>';
+  h+='<p class="s" style="text-align:center">'+(window.Android?t('يصلك تنبيه فيه صورة الدواء وجرعته، مع أزرار: أخذته، تأجيل، إيقاف التنبيه.'):t('يظهر التذكير في وقت الجرعة ما دام التطبيق مفتوحاً.'))+'</p>';
+  return h;
+}
+function vVitals(){
+  var h='<div class="chips" role="group">';
+  Object.keys(TYPES).forEach(function(k){h+='<button class="chip" aria-pressed="'+(k===vType)+'" data-vtype="'+k+'">'+t(TYPES[k].name)+'</button>';});
+  h+='</div>';
+  var list=S.vitals.filter(function(v){return v.type===vType;}),last=list[list.length-1];
+  if(last){
+    var st=vitalStatus(vType,last.value);
+    h+='<section class="hero row" style="align-items:flex-end"><div class="grow"><p class="k">'+t('آخر قياس · {0}',fmtStamp(last.ts))+'</p><p class="big">'+esc(last.value)+'</p><p>'+t(TYPES[vType].unit)+'</p></div>'+(st?'<span class="tag">'+t(st)+'</span>':'')+'</section>';
+    var recent=list.slice(-7),nums=recent.map(function(v){return parseFloat(String(v.value).split('/')[0])||0;});
+    var max=Math.max.apply(null,nums)||1,min=Math.min.apply(null,nums),lo=Math.max(0,min-(max-min)*0.6-1);
+    h+='<section class="card"><p class="t">'+t('آخر {0} قراءات',recent.length)+(vType==='bp'?' '+t('(الانقباضي)'):'')+'</p><div class="chart" role="img">';
+    recent.forEach(function(v,i){var d=new Date(v.ts);h+='<div class="c"><div class="b" style="height:'+Math.max(6,Math.round((nums[i]-lo)/(max-lo||1)*100))+'%"></div><span>'+d.getDate()+'/'+(d.getMonth()+1)+'</span></div>';});
+    h+='</div></section><section class="card list">';
+    list.slice().reverse().slice(0,10).forEach(function(v){h+='<div class="row"><div class="grow"><p class="s" style="margin:0">'+esc(fmtStamp(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('حذف القراءة')+'" data-act="delVital" data-id="'+v.id+'">'+I.trash+'</button></div>';});
+    h+='</section>';
+  }else h+='<section class="card"><p class="empty">'+t('لا توجد قراءات {0} بعد.',t(TYPES[vType].name))+'</p></section>';
+  h+='<button class="btn block" data-act="addVital">'+I.plus+'<span>'+t('تسجيل قياس جديد')+'</span></button>';
+  return h;
+}
+
+/* =================== APPOINTMENTS =================== */
+function vAppts(){
+  var up=upcomingAppts(),k=todayKey(),h='';
+  var past=S.appts.filter(function(a){return a.date<k;}).sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,5);
+  if(up.length){
+    h+='<section class="card list">';
+    up.forEach(function(a){h+='<div class="row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+(a.place?' · '+esc(a.place):'')+'</p></div><button class="icon-btn" aria-label="'+t('حذف الموعد')+'" data-act="delAppt" data-id="'+a.id+'">'+I.trash+'</button></div>';});
+    h+='</section>';
+  }else h+='<section class="card"><p class="empty">'+t('لا توجد مواعيد قادمة.')+'</p></section>';
+  h+='<button class="btn block" data-act="addAppt">'+I.plus+'<span>'+t('موعد جديد')+'</span></button>';
+  if(past.length){h+='<h2 class="sec">'+t('مواعيد سابقة')+'</h2><section class="card list">';past.forEach(function(a){h+='<div class="row"><div class="grow"><p class="t">'+esc(a.doctor)+'</p><p class="s">'+esc(fmtDate(a.date))+'</p></div></div>';});h+='</section>';}
+  return h;
+}
+
+/* =================== HISTORY: day-by-day journal =================== */
+function histText(e){
+  var n=e.name||'',ty=TYPES[e.type];
+  switch(e.k){
+    case 'take':return t('أكّد أخذ {0}',n);
+    case 'snooze':return t('أجّل {0} حتى {1}',n,e.until?fmtClock(e.until):'');
+    case 'unsnooze':return t('ألغى تأجيل {0}',n);
+    case 'skip':return t('أوقف تنبيه {0}',n);
+    case 'undo':return t('تراجع عن {0}',n);
+    case 'vital':return t('سجّل {0}: {1}',ty?t(ty.name):'',e.v+(ty?' '+t(ty.unit):''));
+    case 'medAdd':return t('أضاف الدواء {0}',n);
+    case 'medEdit':return t('عدّل الدواء {0}',n);
+    case 'medDel':return t('حذف الدواء {0}',n);
+    case 'appt':return t('أضاف موعداً مع {0}',n);
+    case 'profile':return t('حدّث الملف الطبي');
+  }
+  return '';
+}
+function histDot(k){return k==='take'?'':(k==='snooze'||k==='unsnooze'?'snz':(k==='skip'?'skp':(k==='vital'?'vit':'oth')));}
+function firstDay(){
+  var ts=Date.now();
+  S.meds.forEach(function(m){if(m.created&&m.created<ts)ts=m.created;});
+  S.vitals.forEach(function(v){if(v.ts<ts)ts=v.ts;});
+  if(S.hist.length&&S.hist[0].ts<ts)ts=S.hist[0].ts;
+  var d=new Date(ts);d.setHours(0,0,0,0);return d;
+}
+function vHistory(){
+  var h='<div class="chips" role="group">';
+  [['all','الكل'],['doses','الجرعات'],['vitals','القياسات']].forEach(function(f){h+='<button class="chip" aria-pressed="'+(histFilter===f[0])+'" data-hf="'+f[0]+'">'+t(f[1])+'</button>';});
+  h+='</div>';
+  if(!S.meds.length&&!S.vitals.length&&!S.hist.length)return h+'<section class="card"><p class="empty">'+t('لم يبدأ السجل بعد. سيُسجَّل هنا كل يوم: الجرعات التي أكّدتها أو أجّلتها أو أوقفتها، والقياسات التي سجّلتها.')+'</p></section>';
+  var start=firstDay(),byDay={};
+  S.hist.forEach(function(e){var k=e.day||dayKey(new Date(e.ts));(byDay[k]=byDay[k]||[]).push(e);});
+  var now=new Date(),shown=0,more=false;
+  for(var i=0;i<3660;i++){
+    var d=new Date(now);d.setDate(now.getDate()-i);d.setHours(12,0,0,0);
+    if(d<start)break;
+    if(i>=histDays){more=true;break;}
+    var k=dayKey(d),rows=dayStatus(k),ev=(byDay[k]||[]).slice().sort(function(a,b){return a.ts-b.ts;});
+    var vit=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
+    if(histFilter==='doses'){vit=[];ev=ev.filter(function(e){return e.k!=='vital';});}
+    if(histFilter==='vitals'){rows=[];ev=ev.filter(function(e){return e.k==='vital';});}
+    if(!rows.length&&!vit.length&&!ev.length)continue;
+    shown++;
+    var counted=rows.filter(function(x){return x.st==='taken'||x.st==='skipped'||x.st==='missed';});
+    var tk=counted.filter(function(x){return x.st==='taken';}).length;
+    var pct=counted.length?Math.round(tk/counted.length*100):null;
+    var snz=rows.reduce(function(a,x){return a+(x.n||0);},0);
+    h+='<section class="card"><div class="slot-h"><p class="t">'+(i===0?t('اليوم')+' · ':'')+esc(fmtDate(k))+'</p>'+
+       (rows.length?'<span class="pill'+(pct!=null&&pct<100?' miss':'')+'">'+(pct==null?t('لا جرعات'):t('التزام اليوم {0}٪',pct))+'</span>':'')+'</div>';
+    if(rows.length){
+      h+='<p class="s" style="margin:0 0 6px">'+[t('أكّدت أخذها')+' '+tk,t('أجّلتها')+' '+snz,t('أوقفت تنبيهها')+' '+rows.filter(function(x){return x.st==='skipped';}).length,t('فاتت دون تسجيل')+' '+rows.filter(function(x){return x.st==='missed';}).length].join(' · ')+'</p><div class="list">';
+      rows.forEach(function(x){h+='<div class="row">'+thumb(x.m)+'<div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div>'+statusPill(x)+'</div>';});
+      h+='</div>';
+    }
+    if(vit.length){
+      h+='<div class="list" style="margin-top:4px">';
+      vit.forEach(function(v){var st=vitalStatus(v.type,v.value);h+='<div class="row"><span class="thumb">'+I.pulse+'</span><div class="grow"><p class="t">'+t(TYPES[v.type].name)+'</p><p class="s">'+esc(fmtClock(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><div style="text-align:end"><p class="t">'+esc(v.value)+'</p>'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'')+'</div></div>';});
+      h+='</div>';
+    }
+    if(ev.length){
+      h+='<p class="t" style="margin-top:10px;font-size:14px;color:var(--muted)">'+t('ما حدث بالترتيب')+'</p><ul class="tl">';
+      ev.forEach(function(e){h+='<li><span class="dot '+histDot(e.k)+'"></span><time>'+esc(fmtClock(e.ts))+'</time><span>'+esc(histText(e))+'</span></li>';});
+      h+='</ul>';
+    }
+    h+='</section>';
+  }
+  if(!shown)h+='<section class="card"><p class="empty">'+t('لا شيء في هذه المدة.')+'</p></section>';
+  if(more)h+='<button class="btn soft block" data-act="moreHist">'+t('عرض أيام أقدم')+'</button>';
+  return h;
+}
+
+/* =================== REPORT =================== */
+function buildReport(days){
+  var now=new Date(),out={days:[],due:0,taken:0,missed:0,skipped:0,snoozedTimes:0,vitals:{}};
+  for(var i=0;i<days;i++){
+    var d=new Date(now);d.setDate(now.getDate()-i);
+    var k=dayKey(d),rows=dayStatus(k);
+    rows.forEach(function(x){
+      out.snoozedTimes+=x.n||0;
+      if(x.st==='upcoming'||x.st==='due'||x.st==='snoozed')return;
+      out.due++;
+      if(x.st==='taken')out.taken++;else if(x.st==='skipped')out.skipped++;else out.missed++;
+    });
+    out.days.push({k:k,rows:rows});
+  }
+  var from=new Date(now);from.setDate(now.getDate()-days+1);from.setHours(0,0,0,0);
+  Object.keys(TYPES).forEach(function(ty){
+    var l=S.vitals.filter(function(v){return v.type===ty&&v.ts>=from.getTime();});
+    if(!l.length)return;
+    var nums=l.map(function(v){return parseFloat(String(v.value).split('/')[0]);}).filter(function(x){return !isNaN(x);});
+    var dia=ty==='bp'?l.map(function(v){return parseFloat(String(v.value).split('/')[1]);}).filter(function(x){return !isNaN(x);}):[];
+    function avg(a){return a.length?Math.round(a.reduce(function(x,y){return x+y;},0)/a.length*10)/10:null;}
+    out.vitals[ty]={count:l.length,avg:avg(nums),avgD:avg(dia),min:Math.min.apply(null,nums),max:Math.max.apply(null,nums),last:l[l.length-1]};
+  });
+  return out;
+}
+function vReport(){
+  var r=buildReport(repDays),h='<div class="chips" role="group">';
+  [[1,'اليوم'],[7,'آخر 7 أيام'],[30,'آخر 30 يوماً']].forEach(function(p){h+='<button class="chip" aria-pressed="'+(repDays===p[0])+'" data-rep="'+p[0]+'">'+t(p[1])+'</button>';});
+  h+='</div>';
+  if(!S.meds.length&&!S.vitals.length)return h+'<section class="card"><p class="empty">'+t('سيظهر هنا تقرير بالأدوية التي أخذتها والقياسات التي سجّلتها.')+'</p></section>';
+  var pct=r.due?Math.round(r.taken/r.due*100):null;
+  h+='<section class="hero"><p class="k">'+t('الالتزام بالأدوية')+'</p><p class="big"><span dir="ltr">'+(pct==null?'—':pct+'%')+'</span></p><p>'+(r.due?t('أكّدت أخذ {0} من {1} جرعة حان وقتها',r.taken,r.due):t('لم يحن وقت أي جرعة بعد'))+'</p>'+
+     (r.due?'<div class="bar" style="background:rgba(255,255,255,.25)"><div style="width:'+pct+'%;background:currentColor"></div></div>':'')+'</section>';
+  h+='<div class="grid2"><div class="card stat"><span class="s" style="margin:0">'+t('أكّدت أخذها')+'</span><b>'+r.taken+'</b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">'+t('أجّلتها')+'</span><b>'+r.snoozedTimes+' <small class="s" style="font-weight:400">'+t('مرة')+'</small></b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">'+t('أوقفت تنبيهها')+'</span><b style="color:'+(r.skipped?'var(--warn)':'inherit')+'">'+r.skipped+'</b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">'+t('فاتت دون تسجيل')+'</span><b style="color:'+(r.missed?'var(--danger)':'inherit')+'">'+r.missed+'</b></div></div>';
+  if(repDays>1&&S.meds.length){
+    var days=r.days.slice(0,Math.min(repDays,14)).reverse();
+    h+='<section class="card"><p class="t">'+t('الالتزام يوماً بيوم')+'</p><div class="chart" style="grid-template-columns:repeat('+days.length+',minmax(0,1fr))" role="img">';
+    days.forEach(function(d){var c=d.rows.filter(function(x){return x.st==='taken'||x.st==='skipped'||x.st==='missed';});var p=c.length?c.filter(function(x){return x.st==='taken';}).length/c.length:0;var dd=new Date(d.k+'T12:00');
+      h+='<div class="c"><div class="b" style="height:'+Math.max(4,Math.round(p*100))+'%;background:'+(c.length?(p===1?'var(--brand)':(p>=.5?'#C98A2E':'var(--danger)')):'var(--line)')+'"></div><span>'+dd.getDate()+'</span></div>';});
+    h+='</div></section>';
+  }
+  var vk=Object.keys(r.vitals);
+  if(vk.length){
+    h+='<h2 class="sec">'+t('القياسات في هذه المدة')+'</h2><section class="card list">';
+    vk.forEach(function(ty){
+      var v=r.vitals[ty],avg=ty==='bp'&&v.avgD!=null?Math.round(v.avg)+'/'+Math.round(v.avgD):v.avg,st=vitalStatus(ty,v.last.value);
+      h+='<div class="row"><div class="grow"><p class="t">'+t(TYPES[ty].name)+'</p><p class="s">'+t('{0} قراءة · المتوسط {1} {2}',v.count,avg,t(TYPES[ty].unit))+(v.count>1&&ty!=='bp'?t(' · من {0} إلى {1}',v.min,v.max):'')+'</p></div>'+
+         '<div style="text-align:end"><p class="t">'+esc(v.last.value)+'</p>'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'')+'</div></div>';
+    });
+    h+='</section>';
+  }
+  h+='<button class="btn soft block" data-act="copyReport">'+t('نسخ التقرير كنص')+'</button>';
+  return h;
+}
+function reportText(){
+  var r=buildReport(repDays),p=S.profile,L=[];
+  var W2={taken:t('أكّدت'),skipped:t('أوقفت التنبيه'),snoozed:t('جرعة مؤجلة'),upcoming:t('قادمة'),due:t('حان وقتها'),missed:t('فاتت')};
+  L.push('Health'+(p.name?' — '+p.name:'')+' ('+(repDays===1?t('اليوم'):repDays===7?t('آخر 7 أيام'):t('آخر 30 يوماً'))+')');
+  var cl=condList(p),al=algList(p);if(cl.length)L.push(t('أمراض مزمنة')+': '+cl.join(sep()));if(al.length)L.push(t('حساسية')+': '+al.join(sep()));
+  if(r.due)L.push(t('الالتزام بالأدوية')+': '+Math.round(r.taken/r.due*100)+'% ('+r.taken+'/'+r.due+')');
+  L.push(t('أكّدت أخذها')+': '+r.taken+' · '+t('أجّلتها')+': '+r.snoozedTimes+' · '+t('أوقفت تنبيهها')+': '+r.skipped+' · '+t('فاتت دون تسجيل')+': '+r.missed);
+  Object.keys(r.vitals).forEach(function(ty){var v=r.vitals[ty];L.push(t(TYPES[ty].name)+': '+v.last.value+' '+t(TYPES[ty].unit)+' ('+v.count+')');});
+  r.days.forEach(function(d){
+    var vit=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===d.k;});
+    if(!d.rows.length&&!vit.length)return;
+    L.push('');L.push(fmtDate(d.k)+':');
+    d.rows.forEach(function(x){L.push('- '+x.m.name+' ('+fmtTime(x.time)+'): '+W2[x.st]+(x.st==='taken'&&typeof x.at==='number'?' '+fmtClock(x.at):'')+(x.n?' · '+t('أُجّلت {0}',timesTxt(x.n)):''));});
+    vit.forEach(function(v){L.push('- '+t(TYPES[v.type].name)+': '+v.value);});
+  });
+  return L.join('\n');
+}
+
+/* =================== PROFILE =================== */
+var COND=[['diabetes','السكري'],['bp','ضغط الدم المرتفع'],['heart','أمراض القلب'],['asthma','الربو أو حساسية الصدر'],['kidney','أمراض الكلى'],['thyroid','الغدة الدرقية'],['chol','ارتفاع الكوليسترول'],['epilepsy','الصرع'],['anemia','فقر الدم'],['joints','الروماتيزم أو المفاصل']];
+var ALG=[['penicillin','البنسلين'],['aspirin','الأسبرين'],['nsaid','مسكنات الالتهاب مثل الإيبوبروفين'],['sulfa','أدوية السلفا'],['nuts','المكسرات'],['eggs','البيض'],['milk','الحليب'],['seafood','المأكولات البحرية'],['dust','الغبار أو حبوب اللقاح']];
+var DTYPE=[['t1','النوع الأول','يحتاج إبر الإنسولين منذ البداية'],['t2','النوع الثاني','الأكثر شيوعاً، يُعالج غالباً بالحبوب'],['gest','سكري الحمل','يظهر أثناء الحمل'],['unk','لا أعرف','']];
+var GENDERS=['ذكر','أنثى'],RELS=['الأب','الأم','الزوج أو الزوجة','الابن أو الابنة','الأخ أو الأخت','صديق'];
+function lk(list,k){var x=list.filter(function(c){return c[0]===k;})[0];return x?t(x[1]):k;}
+function condList(p){var l=(p.cond||[]).map(function(k){return k==='diabetes'&&p.dtype&&p.dtype!=='unk'?lk(COND,k)+' ('+lk(DTYPE,p.dtype)+')':lk(COND,k);});if(p.condOther)l.push(p.condOther);else if(p.conditions)l.push(p.conditions);return l;}
+function algList(p){var l=(p.alg||[]).map(function(k){return lk(ALG,k);});if(p.algOther)l.push(p.algOther);else if(p.allergies)l.push(p.allergies);return l;}
+function age(iso){if(!iso)return '';var b=new Date(iso+'T00:00'),n=new Date();var a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0?t('{0} سنة',a):'';}
+function vProfile(){
+  var p=S.profile,h='<button class="btn sm link" data-act="closeSub" style="align-self:flex-start">'+chev(false)+'<span>'+t('رجوع')+'</span></button>';
+  var w=lastVital('weight');
+  if(!p.name)return h+'<section class="card"><p class="empty">'+t('أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.')+'</p><button class="btn block" data-act="startWizard">'+t('إنشاء ملفي')+'</button></section>';
+  h+='<section class="card row"><span class="avatar" style="width:60px;height:60px;border-radius:30px;font-size:24px" aria-hidden="true">'+esc(p.name.charAt(0))+'</span>'+
+     '<div class="grow"><p class="t" style="font-size:19px">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender?t(p.gender):''].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
+     '<button class="btn soft sm" data-act="editProfile">'+t('تعديل')+'</button></section>';
+  var cl=condList(p),al=algList(p);
+  h+='<section class="card"><dl class="kv"><dt>'+t('فصيلة الدم')+'</dt><dd>'+(p.blood?'<span dir="ltr">'+esc(p.blood)+'</span>':t('لا أعرف'))+'</dd>'+
+     '<dt>'+t('الطول')+'</dt><dd>'+(p.height?esc(p.height)+' '+t('سم'):'—')+'</dd>'+
+     '<dt>'+t('الوزن')+'</dt><dd>'+(w?esc(w.value)+' '+t('كغ'):(p.weight?esc(p.weight)+' '+t('كغ'):'—'))+'</dd></dl></section>';
+  h+='<h2 class="sec">'+t('معلومات طبية')+'</h2><section class="card"><dl class="kv">'+
+     '<dt>'+t('أمراض مزمنة')+'</dt><dd>'+esc(cl.length?cl.join(sep()):(p.condNone?t('لا يوجد'):'—'))+'</dd>'+
+     '<dt>'+t('حساسية')+'</dt><dd style="color:'+(al.length?'var(--danger)':'inherit')+'">'+esc(al.length?al.join(sep()):(p.algStatus==='no'?t('لا يوجد'):(p.algStatus==='unk'?t('لا أعرف'):'—')))+'</dd></dl></section>';
+  if(S.meds.length){h+='<h2 class="sec">'+t('الأدوية الحالية')+'</h2><section class="card list">';S.meds.slice().sort(function(a,b){return a.name<b.name?-1:1;}).forEach(function(m){h+='<div class="row">'+thumb(m)+'<div class="grow"><p class="t">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+' · '+esc(fmtTime(m.time))+'</p></div></div>';});h+='</section>';}
+  if(p.ecName||p.ecPhone){var ph=(p.ecPhone||'').replace(/[^\d+]/g,'');h+='<h2 class="sec">'+t('للطوارئ')+'</h2><section class="card row"><div class="grow"><p class="t">'+esc(p.ecName||t('جهة الاتصال'))+(p.ecRel?' · '+esc(t(p.ecRel)):'')+'</p><p class="s"><span dir="ltr">'+esc(p.ecPhone||'')+'</span></p></div>'+(ph?'<a class="btn sm" href="tel:'+esc(ph)+'">'+I.phone+'<span>'+t('اتصال')+'</span></a>':'')+'</section>';}
+  return h;
+}
+
+/* =================== SETTINGS =================== */
+function vSettings(){
+  var p=S.profile,st=S.settings,h='';
+  h+='<section class="card"><button class="setrow" data-act="openProfile"><span class="avatar" aria-hidden="true">'+(p.name?esc(p.name.charAt(0)):I.user)+'</span><span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
+  h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
+  h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
+  h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card"><p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
+  h+='<h2 class="sec">'+t('البيانات')+'</h2><section class="card list">'+
+     '<button class="setrow" data-act="backup"><span class="ico">'+I.db+'</span><span class="grow">'+t('نسخ احتياطي لبياناتك')+'</span></button>'+
+     '<button class="setrow" data-act="restore"><span class="ico">'+I.hist+'</span><span class="grow">'+t('استعادة نسخة احتياطية')+'</span></button>'+
+     '<button class="setrow" data-act="wipe" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.trash+'</span><span class="grow">'+t('مسح كل البيانات')+'</span></button></section>';
+  h+='<h2 class="sec">'+t('حول التطبيق')+'</h2><section class="card"><p class="t">Health</p><p class="s">'+t('الإصدار {0}',VERSION)+' · '+t('بياناتك محفوظة على جهازك فقط.')+'</p></section>';
+  return h;
+}
+
+/* =================== shell =================== */
+var TABS=[['today','اليوم',I.sun],['meds','أدويتي',I.pill],['appts','المواعيد',I.cal],['history','السجل',I.hist],['report','التقرير',I.report],['settings','الإعدادات',I.gear]];
+var SUBT={meds:'الأدوية والقياسات',appts:'مواعيد الأطباء والمراجعات',history:'كل يوم: الجرعات والقياسات',report:'ملخص الالتزام والقياسات',settings:'اللغة والمظهر والتنبيهات'};
+function applyLang(){
+  lang=S.settings.lang&&LANGS[S.settings.lang]?S.settings.lang:'ar';HLANG=lang;
+  var de=document.documentElement;de.lang=lang;de.dir=LANGS[lang].dir;
+  de.setAttribute('data-theme',S.settings.theme==='dark'?'dark':'light');
+  document.getElementById('tabsIn').innerHTML=TABS.map(function(x){return '<button data-tab="'+x[0]+'" aria-label="'+t(x[1])+'">'+x[2]+'<span aria-hidden="true">'+t('tab_'+x[0])+'</span></button>';}).join('');
+  document.getElementById('tabs').setAttribute('aria-label',t('القائمة الرئيسية'));
+}
+function render(){
+  var v=document.getElementById('view'),now=new Date(),p=S.profile;
+  v.innerHTML=sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
+  var title=sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
+  document.getElementById('title').textContent=title;
+  document.getElementById('subtitle').textContent=sub==='profile'?t('ملفك الطبي'):(tab==='today'?fmtDateObj(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):t(SUBT[tab]));
+  var av=document.getElementById('avatarBtn');if(p.name)av.textContent=p.name.charAt(0);else av.innerHTML=I.user;av.setAttribute('aria-label',t('ملفي'));
+  document.querySelectorAll('#tabsIn button').forEach(function(b){if(b.dataset.tab===tab&&!sub)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+}
+function go(x){tab=x;sub=null;render();window.scrollTo(0,0);}
+
+/* =================== dialogs =================== */
+var dlg=document.getElementById('dlg'),form=document.getElementById('dlgForm'),onSubmit=null;
+function openDlg(){if(dlg.showModal){if(!dlg.open)dlg.showModal();}else dlg.setAttribute('open','');}
+function closeDlg(){try{dlg.close();}catch(x){dlg.removeAttribute('open');}}
+function openForm(html,cb,okLabel){form.innerHTML=html+'<div class="actions"><button class="btn" type="submit">'+(okLabel||t('حفظ'))+'</button><button class="btn soft" type="button" data-close="1">'+t('إلغاء')+'</button></div>';onSubmit=cb;openDlg();form.scrollTop=0;}
+form.addEventListener('submit',function(e){
+  e.preventDefault();
+  var bad=form.querySelector(':invalid');if(bad){bad.focus();toast(t('أكمل الحقول المطلوبة'));return;}
+  if(onSubmit&&onSubmit(form)===false)return;
+  save();closeDlg();render();
+});
+form.addEventListener('click',function(e){if(e.target.closest('[data-close]'))closeDlg();});
+function ask(msg,yes,okLabel){form.innerHTML='<h3>'+esc(msg)+'</h3><div class="actions"><button class="btn danger" type="submit">'+(okLabel||t('حذف'))+'</button><button class="btn soft" type="button" data-close="1">'+t('إلغاء')+'</button></div>';onSubmit=function(){yes();};openDlg();}
+function val(f,n){var el=f.elements[n];return el?String(el.value).trim():'';}
+function formOptions(sel){return Object.keys(FORMS).map(function(k){return '<option value="'+k+'"'+(k===sel?' selected':'')+'>'+t(FORMS[k].name)+'</option>';}).join('');}
+function unitOptions(sel){return UNITS.map(function(u){return '<option value="'+u+'"'+(u===(sel||'ملغ')?' selected':'')+'>'+(u==='٪'?'%':t(u))+'</option>';}).join('');}
+
+/* photo */
+var photoCb=null;
+function pickPhoto(cb){photoCb=cb;if(nativeOk('pickPhoto')){try{window.Android.pickPhoto();return;}catch(e){}}var fi=document.getElementById('fileIn');fi.value='';fi.click();}
+window.onNativePhoto=function(u){if(photoCb&&u)photoCb(u);};
+document.getElementById('fileIn').addEventListener('change',function(){
+  var f=this.files&&this.files[0];if(!f)return;var r=new FileReader();
+  r.onload=function(){var img=new Image();img.onload=function(){var max=480,w=img.width,hh=img.height,s=Math.min(1,max/Math.max(w,hh));var c=document.createElement('canvas');c.width=Math.round(w*s);c.height=Math.round(hh*s);c.getContext('2d').drawImage(img,0,0,c.width,c.height);try{if(photoCb)photoCb(c.toDataURL('image/jpeg',0.75));}catch(e){toast(t('تعذّر قراءة الصورة'));}};img.onerror=function(){toast(t('تعذّر قراءة الصورة'));};img.src=r.result;};
+  r.readAsDataURL(f);
+});
+function medFormHtml(m,isEdit){
+  m=m||{};
+  return '<h3>'+(isEdit?t('تعديل الدواء'):t('إضافة دواء'))+'</h3>'+
+    '<div class="photo"><span class="thumb" id="ph">'+(m.photo?'<img alt="'+t('صورة الدواء')+'" src="'+esc(m.photo)+'">':I.cam)+'</span><div class="grow" style="display:flex;flex-direction:column;gap:6px"><button class="btn soft sm" type="button" data-act="photo">'+(m.photo?t('تغيير الصورة'):t('إضافة صورة الدواء'))+'</button>'+(m.photo?'<button class="btn sm link" type="button" data-act="rmPhoto" style="color:var(--danger)">'+t('إزالة الصورة')+'</button>':'')+'</div></div>'+
+    '<input type="hidden" name="photo" value="'+esc(m.photo||'')+'">'+
+    '<label class="l">'+t('اسم الدواء')+'<input name="name" required value="'+esc(m.name||'')+'"></label>'+
+    '<label class="l">'+t('نوع الدواء')+'<select name="form">'+formOptions(m.form||'tablet')+'</select></label>'+
+    '<div class="three"><label class="l">'+t('الجرعة (التركيز)')+'<input name="amount" inputmode="decimal" placeholder="'+t('مثلاً 500')+'" value="'+esc(m.amount||'')+'"></label><label class="l">'+t('الوحدة')+'<select name="unit">'+unitOptions(m.unit)+'</select></label></div>'+
+    '<div class="two"><label class="l"><span id="qtyLbl">'+t('العدد في كل مرة ({0})',t('u_'+formOf(m.form?m:{form:'tablet'}).unit))+'</span><input name="qty" inputmode="decimal" required value="'+esc(m.qty||1)+'"></label>'+
+    '<label class="l">'+t('الوقت')+'<input name="time" type="time" required value="'+esc(m.time||'08:00')+'"></label></div>'+
+    '<label class="l">'+t('تعليمات')+'<input name="note" placeholder="'+t('مثلاً: بعد الأكل')+'" value="'+esc(m.note||'')+'"></label>'+
+    (isEdit?'<button class="btn sm link" type="button" data-act="delMedIn" data-id="'+m.id+'" style="color:var(--danger)">'+I.trash+'<span>'+t('حذف هذا الدواء')+'</span></button>':'');
+}
+function readMed(f){return {name:val(f,'name'),form:val(f,'form'),amount:toLatinDigits(val(f,'amount')),unit:val(f,'unit'),qty:toLatinDigits(val(f,'qty'))||'1',time:val(f,'time'),note:val(f,'note'),photo:val(f,'photo')};}
+form.addEventListener('change',function(e){
+  if(e.target.name==='form'){var l=form.querySelector('#qtyLbl');if(l)l.textContent=t('العدد في كل مرة ({0})',t('u_'+(FORMS[e.target.value]||FORMS.other).unit));var u=form.elements.unit;if(u&&e.target.value==='syrup'&&!form.elements.amount.value)u.value='مل';}
+});
+function setPhoto(url){var hid=form.elements.photo;if(!hid)return;hid.value=url||'';var ph=form.querySelector('#ph');if(ph)ph.innerHTML=url?'<img alt="" src="'+url+'">':I.cam;var b=form.querySelector('[data-act="photo"]');if(b)b.textContent=url?t('تغيير الصورة'):t('إضافة صورة الدواء');}
+function groupRow(i){
+  return '<div class="mrow"><div class="row"><p class="t">'+t('الدواء {0}',i+1)+'</p>'+(i?'<button class="icon-btn" type="button" aria-label="'+t('إزالة هذا الدواء')+'" data-act="rmRow">'+I.trash+'</button>':'')+'</div>'+
+    '<label class="l">'+t('الاسم')+'<input name="g_name" required></label>'+
+    '<div class="two"><label class="l">'+t('النوع')+'<select name="g_form">'+formOptions('tablet')+'</select></label><label class="l">'+t('العدد')+'<input name="g_qty" inputmode="decimal" value="1" required></label></div>'+
+    '<div class="three"><label class="l">'+t('الجرعة')+'<input name="g_amount" inputmode="decimal" placeholder="'+t('مثلاً 500')+'"></label><label class="l">'+t('الوحدة')+'<select name="g_unit">'+unitOptions()+'</select></label></div></div>';
+}
+
+/* =================== dose actions =================== */
+function medById(id){return S.meds.filter(function(q){return q.id===id;})[0];}
+var fromNative=false;
+function doseAction(kind,ids,min,at,day,until){
+  if(!fromNative&&dlg.open)closeDlg();
+  day=day||todayKey();at=at||Date.now();
+  if(!S.taken[day])S.taken[day]={};
+  ['skip','snz'].forEach(function(k){if(!S[k][day])S[k][day]={};});
+  var tk=S.taken[day],sk=S.skip[day],sz=S.snz[day],touched={};
+  ids.forEach(function(id){
+    var m=medById(id);if(m)(touched['slot-'+m.time]=touched['slot-'+m.time]||[]).push(id);
+    var z=sz[id]||{};
+    if(kind==='take'){tk[id]=at;delete sk[id];if(z.until){z.until=0;sz[id]=z;}}
+    else if(kind==='skip'){sk[id]=at;delete tk[id];if(z.until){z.until=0;sz[id]=z;}}
+    else if(kind==='snooze'){z.n=(z.n||0)+1;z.until=until||(at+(min||10)*60000);sz[id]=z;}
+    else if(kind==='unsnooze'){z.until=0;sz[id]=z;}
+    else if(kind==='undo'){delete tk[id];delete sk[id];}
+    var e={ts:at,day:day,k:kind,id:id,name:m?m.name:''};if(kind==='snooze')e.until=z.until;log(e);
+  });
+  if(window.Android&&!fromNative){
+    try{Object.keys(touched).forEach(function(sl){
+      if(kind==='snooze'){window.Android.snooze(sl,sz[touched[sl][0]].until,touched[sl].join(','));}
+      else{window.Android.cancelSnooze(sl);if(kind!=='undo'&&kind!=='unsnooze')window.Android.dismiss(sl);}
+    });}catch(e){}
+  }
+  save();render();
+  if(!fromNative){var msg={take:t('تم تأكيد أخذ الدواء'),skip:t('أوقفت التنبيه لهذه الجرعة'),snooze:t('سأذكّرك بعد {0} دقيقة',min||10),unsnooze:t('أوقفت التأجيل'),undo:t('تم التراجع')}[kind];if(msg)toast(msg);}
+}
+window.onNativeEvents=function(){
+  try{
+    if(!nativeOk('pullEvents'))return;
+    var ev=JSON.parse(window.Android.pullEvents()||'[]');
+    if(!ev.length){render();return;}
+    fromNative=true;
+    ev.forEach(function(e){doseAction(e.a,e.ids||[],null,e.at,e.day,e.until);});
+    fromNative=false;render();
+  }catch(e){fromNative=false;}
+};
+
+/* =================== questionnaire =================== */
+var W=null,STEPS=['name','basic','cond','alg','body','ec','done'];
+function startWizard(isEdit){
+  var p=S.profile||{};
+  W={i:isEdit?1:0,edit:!!isEdit,d:JSON.parse(JSON.stringify(p))};
+  if(!W.d.cond)W.d.cond=[];if(!W.d.alg)W.d.alg=[];
+  if(W.d.conditions&&!W.d.condOther&&!W.d.cond.length)W.d.condOther=W.d.conditions;
+  if(W.d.allergies&&!W.d.algOther&&!W.d.alg.length){W.d.algOther=W.d.allergies;W.d.algStatus='yes';}
+  renderWizard();
+}
+function opt(group,v,label,on,subl){return '<button type="button" class="opt" data-w="'+group+'" data-v="'+esc(v)+'" aria-pressed="'+(!!on)+'">'+(subl?'<span>'+label+'<small>'+subl+'</small></span>':label)+'</button>';}
+function wizBody(){
+  var d=W.d,st=STEPS[W.i],h='';
+  if(st==='name'){
+    h+='<div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button type="button" data-w="lang" data-v="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div>';
+    h+='<h2>'+t('أهلاً بك في Health')+'</h2><p class="lead">'+t('سنسألك بعض الأسئلة القصيرة عن صحتك، لنجهّز ملفك الطبي ونساعدك في متابعة أدويتك وقياساتك. معلوماتك تبقى على جهازك.')+'</p>'+
+       '<div class="q"><label class="l" style="font-size:16px">'+t('ما اسمك؟')+'<input id="w_name" autocomplete="name" placeholder="'+t('اكتب اسمك')+'" value="'+esc(d.name||'')+'"></label></div>';
+  }else if(st==='basic'){
+    h+='<h2>'+t('معلومات أساسية')+'</h2><div class="q"><p>'+t('هل أنت ذكر أم أنثى؟')+'</p><div class="opts">'+GENDERS.map(function(g){return opt('gender',g,t(g),d.gender===g);}).join('')+'</div></div>'+
+       '<div class="q"><label class="l" style="font-size:16px">'+t('ما تاريخ ميلادك؟')+'<input id="w_birth" type="date" value="'+esc(d.birth||'')+'"></label><p class="hint">'+t('نستخدمه لحساب عمرك فقط.')+'</p></div>';
+  }else if(st==='cond'){
+    h+='<h2>'+t('هل لديك أمراض مزمنة؟')+'</h2><p class="lead">'+t('اختر كل ما ينطبق عليك. المرض المزمن هو الذي يستمر طويلاً ويحتاج متابعة أو دواءً دائماً.')+'</p>'+
+       '<div class="q"><div class="opts">'+opt('condNone','1',t('لا، ليس لدي أي مرض مزمن'),d.condNone)+'</div></div>'+
+       '<div class="q"><p>'+t('أو اختر من القائمة:')+'</p><div class="opts">'+COND.map(function(c){return opt('cond',c[0],t(c[1]),d.cond.indexOf(c[0])>=0);}).join('')+'</div></div>';
+    if(d.cond.indexOf('diabetes')>=0)h+='<div class="q"><p>'+t('ما نوع السكري لديك؟')+'</p><div class="opts col">'+DTYPE.map(function(x){return opt('dtype',x[0],t(x[1]),d.dtype===x[0],x[2]?t(x[2]):'');}).join('')+'</div></div>';
+    h+='<div class="q"><label class="l" style="font-size:16px">'+t('مرض آخر غير موجود في القائمة؟')+'<input id="w_condOther" placeholder="'+t('اكتب اسم المرض، أو اتركه فارغاً')+'" value="'+esc(d.condOther||'')+'"></label></div>';
+  }else if(st==='alg'){
+    h+='<h2>'+t('هل لديك حساسية؟')+'</h2><p class="lead">'+t('الحساسية هي أن يسبب لك دواء أو طعام معين طفحاً أو حكة أو ضيقاً في التنفس أو تورماً.')+'</p>'+
+       '<div class="q"><div class="opts">'+opt('algStatus','yes',t('نعم'),d.algStatus==='yes')+opt('algStatus','no',t('لا'),d.algStatus==='no')+opt('algStatus','unk',t('لا أعرف'),d.algStatus==='unk')+'</div></div>';
+    if(d.algStatus==='yes')h+='<div class="q"><p>'+t('من ماذا؟ اختر كل ما ينطبق:')+'</p><div class="opts">'+ALG.map(function(c){return opt('alg',c[0],t(c[1]),d.alg.indexOf(c[0])>=0);}).join('')+'</div></div>'+
+       '<div class="q"><label class="l" style="font-size:16px">'+t('شيء آخر؟')+'<input id="w_algOther" placeholder="'+t('مثلاً: دواء معين، أو نوع من الطعام')+'" value="'+esc(d.algOther||'')+'"></label></div>';
+  }else if(st==='body'){
+    h+='<h2>'+t('الطول والوزن وفصيلة الدم')+'</h2><p class="lead">'+t('إن كنت لا تعرف شيئاً منها فاتركه فارغاً، يمكنك إضافته لاحقاً.')+'</p>'+
+       '<div class="two"><label class="l" style="font-size:16px">'+t('الطول بالسنتيمتر')+'<input id="w_height" inputmode="decimal" placeholder="'+t('مثلاً 170')+'" value="'+esc(d.height||'')+'"></label><label class="l" style="font-size:16px">'+t('الوزن بالكيلوغرام')+'<input id="w_weight" inputmode="decimal" placeholder="'+t('مثلاً 70')+'" value="'+esc(d.weight||'')+'"></label></div>'+
+       '<div class="q"><p>'+t('فصيلة الدم')+'</p><p class="hint">'+t('تجدها في نتيجة تحليل دم سابق أو في بطاقة التبرع بالدم.')+'</p><div class="opts">'+BLOOD.slice(1).map(function(b){return opt('blood',b,'<span dir="ltr">'+b+'</span>',d.blood===b);}).join('')+opt('blood','',t('لا أعرف'),!d.blood)+'</div></div>';
+  }else if(st==='ec'){
+    h+='<h2>'+t('شخص نتصل به عند الطوارئ')+'</h2><p class="lead">'+t('قريب أو صديق يمكن الاتصال به إذا احتجت مساعدة. هذه الخطوة اختيارية.')+'</p>'+
+       '<label class="l" style="font-size:16px">'+t('اسمه')+'<input id="w_ecName" placeholder="'+t('مثلاً: أخي أحمد')+'" value="'+esc(d.ecName||'')+'"></label>'+
+       '<div class="q"><p>'+t('صلة القرابة')+'</p><div class="opts">'+RELS.map(function(x){return opt('ecRel',x,t(x),d.ecRel===x);}).join('')+'</div></div>'+
+       '<label class="l" style="font-size:16px">'+t('رقم هاتفه مع رمز الدولة')+'<input id="w_ecPhone" type="tel" dir="ltr" placeholder="+253 77 00 00 00" value="'+esc(d.ecPhone||'')+'"></label>';
+  }else{
+    var cl=condList(d),al=algList(d);
+    h+='<h2>'+(W.edit?t('راجع معلوماتك'):t('تم تجهيز ملفك'))+'</h2><p class="lead">'+t('هذا ملخص ما أدخلته. يمكنك تعديله في أي وقت من «ملفي».')+'</p>'+
+       '<section class="card"><dl class="kv"><dt>'+t('الاسم')+'</dt><dd>'+esc(d.name||'—')+'</dd><dt>'+t('أمراض مزمنة')+'</dt><dd>'+esc(cl.length?cl.join(sep()):(d.condNone?t('لا يوجد'):'—'))+'</dd>'+
+       '<dt>'+t('حساسية')+'</dt><dd>'+esc(d.algStatus==='no'?t('لا يوجد'):(d.algStatus==='unk'?t('لا أعرف'):(al.length?al.join(sep()):'—')))+'</dd><dt>'+t('فصيلة الدم')+'</dt><dd>'+(d.blood?'<span dir="ltr">'+esc(d.blood)+'</span>':t('لا أعرف'))+'</dd></dl></section>';
+    if(!W.edit)h+='<p class="lead">'+t('الخطوة التالية: أضف أدويتك ليذكّرك التطبيق بمواعيدها.')+'</p>';
+  }
+  return h;
+}
+function renderWizard(){
+  var el=document.getElementById('wiz');
+  if(!W){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='wiz';el.className='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);}
+  var st=STEPS[W.i],last=st==='done',first=W.i===0||(W.edit&&W.i===1),total=STEPS.length-1,pct=Math.round(W.i/total*100),skip=(st==='body'||st==='ec');
+  el.innerHTML='<div class="in"><div class="top">'+(first?(W.edit?'<button class="icon-btn" type="button" aria-label="'+t('إغلاق')+'" data-w="close">✕</button>':''):'<button class="icon-btn" type="button" aria-label="'+t('رجوع')+'" data-w="back">'+chev(false)+'</button>')+
+    '<div class="prog" aria-hidden="true"><div style="width:'+pct+'%"></div></div><span class="s" style="margin:0;white-space:nowrap">'+t('{0} من {1}',Math.min(W.i+1,total),total)+'</span></div>'+wizBody()+
+    '<div class="foot">'+(last?'<button class="btn" type="button" data-w="finish">'+(W.edit?t('حفظ'):t('ابدأ'))+'</button>'+(W.edit?'':'<button class="btn soft" type="button" data-w="finishMed">'+t('أضف أول دواء')+'</button>'):'<button class="btn" type="button" data-w="next">'+t('التالي')+'</button>'+(skip?'<button class="btn soft" type="button" data-w="next" data-skip="1">'+t('تخطَّ')+'</button>':''))+'</div></div>';
+  el.scrollTop=0;
+}
+function readWizInputs(){var el=document.getElementById('wiz');if(!el)return;el.querySelectorAll('input[id^="w_"]').forEach(function(i){var k=i.id.slice(2);W.d[k]=(k==='height'||k==='weight')?toLatinDigits(i.value.trim()):i.value.trim();});}
+function wizValid(){
+  var st=STEPS[W.i],d=W.d;
+  if(st==='name'&&!d.name){toast(t('اكتب اسمك أولاً'));return false;}
+  if(st==='cond'&&!d.condNone&&!d.cond.length&&!d.condOther){toast(t('اختر مرضاً أو «لا، ليس لدي»'));return false;}
+  if(st==='cond'&&d.cond.indexOf('diabetes')>=0&&!d.dtype){toast(t('اختر نوع السكري'));return false;}
+  if(st==='alg'&&!d.algStatus){toast(t('اختر نعم أو لا أو لا أعرف'));return false;}
+  if(st==='alg'&&d.algStatus==='yes'&&!d.alg.length&&!d.algOther){toast(t('اختر نوع الحساسية أو اكتبه'));return false;}
+  return true;
+}
+function finishWizard(thenMed){
+  readWizInputs();var d=W.d;
+  if(d.algStatus!=='yes'){d.alg=[];d.algOther='';}
+  if(d.cond.indexOf('diabetes')<0)delete d.dtype;
+  delete d.conditions;delete d.allergies;d.done=true;S.profile=d;
+  if(d.cond.indexOf('diabetes')>=0)vType='sugar';else if(d.cond.indexOf('bp')>=0)vType='bp';
+  if(d.weight&&!S.vitals.some(function(v){return v.type==='weight';})){var ts=Date.now();S.vitals.push({id:uid(),type:'weight',value:d.weight,note:t('من الملف الشخصي'),ts:ts});log({ts:ts,k:'vital',type:'weight',v:d.weight});}
+  log({k:'profile'});W=null;save();renderWizard();
+  if(thenMed){tab='meds';medSeg='meds';sub=null;render();ACT.addMed();}else{render();toast(t('تم حفظ ملفك'));}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-w]');if(!b||!W)return;
+  var g=b.dataset.w,v=b.dataset.v,d=W.d;
+  readWizInputs();
+  if(g==='next'){if(!b.dataset.skip&&!wizValid())return;W.i++;return renderWizard();}
+  if(g==='back'){W.i=Math.max(0,W.i-1);return renderWizard();}
+  if(g==='close'){W=null;return renderWizard();}
+  if(g==='finish')return finishWizard(false);
+  if(g==='finishMed')return finishWizard(true);
+  if(g==='lang'){S.settings.lang=v;applyLang();save();render();return renderWizard();}
+  if(g==='cond'){var ix=d.cond.indexOf(v);if(ix>=0)d.cond.splice(ix,1);else{d.cond.push(v);d.condNone=false;}}
+  else if(g==='condNone'){d.condNone=!d.condNone;if(d.condNone){d.cond=[];d.condOther='';delete d.dtype;}}
+  else if(g==='alg'){var j=d.alg.indexOf(v);if(j>=0)d.alg.splice(j,1);else d.alg.push(v);}
+  else d[g]=(d[g]===v&&g!=='blood')?'':v;
+  renderWizard();
+},true);
+
+/* =================== actions =================== */
+var ACT={
+  addMed:function(){openForm(medFormHtml(null,false),function(f){var m=readMed(f);m.id=uid();m.created=Date.now();S.meds.push(m);log({k:'medAdd',name:m.name});toast(t('تمت إضافة الدواء'));});},
+  editMed:function(id){var m=medById(id);if(!m)return;openForm(medFormHtml(m,true),function(f){var n=readMed(f);Object.keys(n).forEach(function(k){m[k]=n[k];});log({k:'medEdit',name:m.name});toast(t('تم حفظ التعديل'));});},
+  addGroup:function(){
+    openForm('<h3>'+t('عدة أدوية في وقت واحد')+'</h3><label class="l">'+t('الوقت')+'<input name="time" type="time" required value="08:00"></label><label class="l">'+t('تعليمات للجميع')+'<input name="note" placeholder="'+t('مثلاً: بعد الفطور')+'"></label>'+
+      '<div id="rows" style="display:flex;flex-direction:column;gap:10px">'+groupRow(0)+groupRow(1)+'</div><button class="btn ghost" type="button" data-act="addRow">'+I.plus+'<span>'+t('دواء آخر')+'</span></button>',
+      function(f){
+        var time=val(f,'time'),note=val(f,'note'),now=Date.now(),n=0;
+        f.querySelectorAll('.mrow').forEach(function(r){var q=function(s){return String(r.querySelector('[name="'+s+'"]').value).trim();};if(!q('g_name'))return;
+          S.meds.push({id:uid(),created:now,name:q('g_name'),form:q('g_form'),qty:toLatinDigits(q('g_qty'))||'1',amount:toLatinDigits(q('g_amount')),unit:q('g_unit'),time:time,note:note,photo:''});log({k:'medAdd',name:q('g_name')});n++;});
+        toast(t('تمت إضافة {0} أدوية',n));
+      },t('حفظ الأدوية'));
+  },
+  addRow:function(){var rows=form.querySelector('#rows');rows.insertAdjacentHTML('beforeend',groupRow(rows.children.length));rows.lastElementChild.querySelector('input').focus();},
+  rmRow:function(_,b){var r=b.closest('.mrow');if(r)r.remove();form.querySelectorAll('.mrow').forEach(function(x,i){x.querySelector('.t').textContent=t('الدواء {0}',i+1);});},
+  photo:function(){pickPhoto(setPhoto);},
+  rmPhoto:function(_,b){setPhoto('');if(b)b.remove();},
+  delMedIn:function(id){ask(t('حذف هذا الدواء؟'),function(){var m=medById(id);S.meds=S.meds.filter(function(x){return x.id!==id;});if(m)log({k:'medDel',name:m.name});});},
+  doTake:function(ids){doseAction('take',ids.split(','));},
+  doSkip:function(ids){doseAction('skip',ids.split(','));},
+  doUnsnooze:function(ids){doseAction('unsnooze',ids.split(','));},
+  doUndo:function(id){doseAction('undo',[id]);},
+  snoozeMenu:function(ids){
+    form.innerHTML='<h3>'+t('تأجيل التذكير')+'</h3><p class="s" style="margin:0">'+t('سيذكّرك التطبيق مرة أخرى بعد:')+'</p><div class="grid2">'+
+      [10,30,60,120].map(function(n){return '<button class="btn soft" type="button" data-act="doSnooze" data-id="'+ids+'" data-min="'+n+'">'+(n<60?t('{0} دقيقة',n):(n===60?t('ساعة'):t('ساعتين')))+'</button>';}).join('')+
+      '</div><div class="actions"><button class="btn soft" type="button" data-close="1">'+t('إلغاء')+'</button></div>';
+    onSubmit=null;openDlg();
+  },
+  doSnooze:function(ids,b){closeDlg();doseAction('snooze',ids.split(','),+b.dataset.min||10);},
+  doseMenu:function(id){
+    var x=dayStatus(todayKey()).filter(function(r){return r.m.id===id;})[0],m=medById(id);if(!m)return;
+    var st=x?x.st:'upcoming',b='';
+    if(st==='taken'||st==='skipped')b+='<button class="btn soft" type="button" data-act="doUndo" data-id="'+id+'">'+t('تراجع: لم آخذه بعد')+'</button>';
+    else{
+      b+='<button class="btn" type="button" data-act="doTake" data-id="'+id+'">'+I.check+'<span>'+t('تأكيد: أخذته')+'</span></button>';
+      b+=st==='snoozed'?'<button class="btn soft" type="button" data-act="doUnsnooze" data-id="'+id+'">'+t('إيقاف التأجيل')+'</button>':'<button class="btn soft" type="button" data-act="snoozeMenu" data-id="'+id+'">'+I.clock+'<span>'+t('تأجيل التذكير')+'</span></button>';
+      b+='<button class="btn soft" type="button" data-act="doSkip" data-id="'+id+'" style="color:var(--danger)">'+t('إيقاف التنبيه لهذه الجرعة')+'</button>';
+    }
+    b+='<button class="btn soft" type="button" data-act="editMed" data-id="'+id+'">'+I.edit+'<span>'+t('تعديل الدواء')+'</span></button>';
+    form.innerHTML='<div class="row">'+thumb(m,true)+'<div class="grow"><h3 style="margin:0">'+esc(m.name)+'</h3><p class="s">'+esc(fmtTime(m.time))+' · '+esc(doseText(m))+'</p>'+(x?statusPill(x):'')+'</div></div><div style="display:flex;flex-direction:column;gap:8px">'+b+'</div><div class="actions"><button class="btn soft" type="button" data-close="1">'+t('إغلاق')+'</button></div>';
+    onSubmit=null;openDlg();
+  },
+  addAppt:function(){
+    openForm('<h3>'+t('موعد جديد')+'</h3><label class="l">'+t('اسم الطبيب')+'<input name="doctor" required></label><label class="l">'+t('التخصص')+'<input name="spec"></label><div class="two"><label class="l">'+t('اليوم')+'<input name="date" type="date" required value="'+todayKey()+'"></label><label class="l">'+t('الوقت')+'<input name="time" type="time" required value="10:00"></label></div><label class="l">'+t('المكان')+'<input name="place" placeholder="'+t('اسم العيادة أو المستشفى')+'"></label>',
+      function(f){S.appts.push({id:uid(),doctor:val(f,'doctor'),spec:val(f,'spec'),date:val(f,'date'),time:val(f,'time'),place:val(f,'place')});log({k:'appt',name:val(f,'doctor')});toast(t('تم حفظ الموعد'));});
+  },
+  delAppt:function(id){ask(t('حذف هذا الموعد؟'),function(){S.appts=S.appts.filter(function(a){return a.id!==id;});});},
+  addVital:function(){
+    var opts=Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(k===vType?' selected':'')+'>'+t(TYPES[k].name)+' ('+t(TYPES[k].unit)+')</option>';}).join('');
+    openForm('<h3>'+t('تسجيل قياس')+'</h3><label class="l">'+t('النوع')+'<select name="type">'+opts+'</select></label><label class="l">'+t('القيمة')+'<input name="value" required inputmode="decimal" placeholder="'+t('مثلاً 120/80 للضغط')+'"></label><label class="l">'+t('ملاحظة')+'<input name="note" placeholder="'+t('اختياري')+'"></label>',
+      function(f){var v=toLatinDigits(val(f,'value')).replace(/\\/g,'/'),ts=Date.now();S.vitals.push({id:uid(),type:val(f,'type'),value:v,note:val(f,'note'),ts:ts});log({ts:ts,k:'vital',type:val(f,'type'),v:v});vType=val(f,'type');if(tab!=='today'){tab='meds';medSeg='vitals';sub=null;}toast(t('تم حفظ القياس'));});
+  },
+  delVital:function(id){ask(t('حذف هذه القراءة؟'),function(){S.vitals=S.vitals.filter(function(v){return v.id!==id;});});},
+  openProfile:function(){sub='profile';render();window.scrollTo(0,0);},
+  closeSub:function(){sub=null;render();},
+  editProfile:function(){startWizard(true);},
+  startWizard:function(){startWizard(false);},
+  moreHist:function(){histDays+=14;render();},
+  copyReport:function(){copyText(reportText(),t('تم نسخ التقرير'));},
+  backup:function(){copyText(JSON.stringify(S),t('تم نسخ النسخة الاحتياطية، احفظها في مكان آمن'));},
+  restore:function(){
+    openForm('<h3>'+t('استعادة نسخة احتياطية')+'</h3><label class="l">'+t('الصق النسخة الاحتياطية هنا')+'<textarea name="data" required dir="ltr" style="min-height:140px"></textarea></label>',function(f){
+      try{var x=JSON.parse(val(f,'data'));if(!x||!Array.isArray(x.meds))throw 0;mem=x;localStorage.setItem(KEY,JSON.stringify(x));S=load();applyLang();toast(t('تمت الاستعادة'));}catch(e){toast(t('النسخة غير صالحة'));return false;}
+    },t('استعادة'));
+  },
+  wipe:function(){ask(t('مسح كل البيانات؟ لا يمكن التراجع عن هذا.'),function(){var l=S.settings.lang;mem=null;try{localStorage.removeItem(KEY);}catch(e){}S=load();S.settings.lang=l;applyLang();tab='today';sub=null;setTimeout(function(){startWizard(false);},50);},t('مسح'));}
+};
+function copyText(s,ok){
+  if(nativeOk('copy')){try{window.Android.copy(s);toast(ok);return;}catch(e){}}
+  try{navigator.clipboard.writeText(s).then(function(){toast(ok);},function(){toast(t('تعذّر النسخ'));});}catch(e){toast(t('تعذّر النسخ'));}
+}
+
+document.addEventListener('click',function(e){
+  if(e.target.closest('[data-w]'))return;
+  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-hf],[data-lang],[data-theme-set],[data-snz]');
+  if(!b)return;
+  if(b.dataset.tab)return go(b.dataset.tab);
+  if(b.dataset.go)return go(b.dataset.go);
+  if(b.dataset.vtype){vType=b.dataset.vtype;return render();}
+  if(b.dataset.seg){medSeg=b.dataset.seg;return render();}
+  if(b.dataset.rep){repDays=+b.dataset.rep;return render();}
+  if(b.dataset.hf){histFilter=b.dataset.hf;return render();}
+  if(b.dataset.lang){S.settings.lang=b.dataset.lang;applyLang();save();return render();}
+  if(b.dataset.themeSet){S.settings.theme=b.dataset.themeSet;applyLang();save();return render();}
+  if(b.dataset.snz){S.settings.snooze=+b.dataset.snz;save();return render();}
+  var f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id,b);}
+});
+document.getElementById('avatarBtn').addEventListener('click',function(){ACT.openProfile();});
+
+/* =================== in-app reminders =================== */
+var fired={};
+function checkReminders(){
+  var hm=nowHM(),now=Date.now(),due=[];
+  dayStatus(todayKey()).forEach(function(x){
+    var key=null,z=mapOn('snz',todayKey())[x.m.id];
+    if(x.st==='due'&&x.time===hm)key=todayKey()+x.m.id+x.time;
+    if(z&&z.until&&z.until<=now&&z.until>now-60000)key=todayKey()+x.m.id+'s'+z.until;
+    if(key&&!fired[key]){fired[key]=1;due.push(x.m.name);}
+  });
+  if(due.length){render();if(!window.Android){toast(t('حان وقت {0}',due.join(sep())));try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
+}
+setInterval(checkReminders,20000);
+
+applyLang();
+render();
+checkReminders();
+if(!S.profile.name&&!S.profile.done)startWizard(false);
+save();
+if(window.onNativeEvents)window.onNativeEvents();
+connectDb();
+})();

@@ -26,7 +26,7 @@ public class ActionReceiver extends BroadcastReceiver {
             Reminders.addDone(c, arr);
             Reminders.logEvent(c, "skip", arr, 0);
         } else if (SNOOZE.equals(a)) {
-            long until = System.currentTimeMillis() + Reminders.SNOOZE_MIN * 60_000L;
+            long until = System.currentTimeMillis() + Reminders.snoozeMin(c) * 60_000L;
             Reminders.snooze(c, slotId, until, ids);
             Reminders.logEvent(c, "snooze", arr, until);
         }
