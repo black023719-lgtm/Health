@@ -1,7 +1,7 @@
 name: build-apk
 on:
   push:
-    branches: [health-app]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
@@ -27,5 +27,5 @@ jobs:
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
-          gh release delete health-latest --yes --cleanup-tag || true
-          gh release create health-latest Health.apk --target health-app --title "Health 1.6" --notes-file release-notes.md
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest Health.apk --target main --title "Health 1.6" --notes-file release-notes.md
