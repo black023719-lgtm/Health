@@ -57,6 +57,12 @@ public class MainActivity extends Activity {
     }
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        if (web != null) web.evaluateJavascript("window.onNativeEvents && window.onNativeEvents()", null);
+    }
+
+    @Override
     protected void onSaveInstanceState(Bundle out) {
         super.onSaveInstanceState(out);
         web.saveState(out);
@@ -127,6 +133,24 @@ public class MainActivity extends Activity {
             Reminders.save(ctx, json);
             Reminders.scheduleAll(ctx);
         }
+
+        @JavascriptInterface
+        public void setDone(String day, String idsJson) { Reminders.setDone(ctx, day, idsJson); }
+
+        @JavascriptInterface
+        public void snooze(String slotId, double until, String idsCsv) {
+            Reminders.snooze(ctx, slotId, (long) until, idsCsv);
+            Reminders.dismiss(ctx, slotId);
+        }
+
+        @JavascriptInterface
+        public void cancelSnooze(String slotId) { Reminders.cancelSnooze(ctx, slotId); }
+
+        @JavascriptInterface
+        public void dismiss(String slotId) { Reminders.dismiss(ctx, slotId); }
+
+        @JavascriptInterface
+        public String pullEvents() { return Reminders.pullEvents(ctx); }
 
         @JavascriptInterface
         public void copy(String text) {

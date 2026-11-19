@@ -56,6 +56,13 @@ h2.sec{margin:6px 0 0;font-size:16px}
 .tag{display:inline-block;padding:4px 10px;border-radius:12px;font-size:13px;font-weight:700;background:#fff;color:var(--brand)}
 .pill{display:inline-block;padding:2px 9px;border-radius:10px;font-size:12px;font-weight:600;background:var(--brand-soft);color:var(--brand)}
 .pill.miss{background:var(--danger-soft);color:var(--danger)}
+.pill.warnp{background:var(--warn-bg);color:var(--warn)}
+.thumb.lg{width:60px;height:60px;border-radius:14px}
+.hstats{display:flex;gap:14px;margin-top:8px;flex-wrap:wrap}
+.hstats span{display:flex;flex-direction:column;font-size:12px;color:#CFE6E3}
+.hstats b{font-size:20px;color:#fff}
+.acts{display:grid;grid-template-columns:1.4fr 1fr 1fr;gap:8px;margin-top:12px}
+.acts .btn{padding:0 10px;font-size:15px}
 .pill.wait{background:#EEF1F0;color:var(--muted)}
 .chart{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px;align-items:end;height:120px;margin-top:10px}
 .chart .c{display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
@@ -163,13 +170,18 @@ function save(){
 function syncNative(){
   try{
     if(!(window.Android&&window.Android.syncMeds))return;
-    var slots={};
-    S.meds.forEach(function(m){(slots[m.time]=slots[m.time]||[]).push(m);});
-    var out=Object.keys(slots).map(function(t){
-      var l=slots[t];
-      return {id:'slot-'+t,time:t,name:l.map(function(m){return m.name;}).join('، '),dose:l.length===1?doseText(l[0]):l.length+' أدوية'};
+    var out=slots().map(function(s){
+      return {id:'slot-'+s.time,time:s.time,label:fmtTime(s.time),meds:s.meds.map(function(m){return {id:m.id,name:m.name,dose:doseText(m),photo:m.photo||''};})};
     });
     window.Android.syncMeds(JSON.stringify(out));
+    syncDone();
+  }catch(e){}
+}
+function syncDone(){
+  try{
+    if(!(window.Android&&window.Android.setDone))return;
+    var k=todayKey(),ids=Object.keys(takenOn(k)).concat(Object.keys(mapOn('skip',k)));
+    window.Android.setDone(k,JSON.stringify(ids));
   }catch(e){}
 }
 function connectDb(){
@@ -254,10 +266,52 @@ function slots(){
   S.meds.forEach(function(m){(g[m.time]=g[m.time]||[]).push(m);});
   return Object.keys(g).sort().map(function(t){return {time:t,meds:g[t].sort(function(a,b){return a.name<b.name?-1:1;})};});
 }
+function nowHM(){var n=new Date();return pad(n.getHours())+':'+pad(n.getMinutes());}
+function minsSince(t){var n=new Date(),p=t.split(':');return n.getHours()*60+n.getMinutes()-(+p[0]*60+ +p[1]);}
+function mapOn(kind,k){if(!S[kind])S[kind]={};return S[kind][k]||{};}
+function mapToday(kind){if(!S[kind])S[kind]={};var k=todayKey();if(!S[kind][k])S[kind][k]={};return S[kind][k];}
+/* status of every scheduled dose on day k */
+function dayStatus(k){
+  var isToday=k===todayKey(),hm=nowHM(),rows=[];
+  var end=new Date(k+'T23:59:59').getTime();
+  var tk=takenOn(k),sk=mapOn('skip',k),sz=mapOn('snz',k);
+  slots().forEach(function(s){
+    s.meds.forEach(function(m){
+      if((m.created||0)>end)return;
+      if(dayKey(new Date(m.created||0))===k&&!tk[m.id]&&!sk[m.id]){var c=new Date(m.created);if(pad(c.getHours())+':'+pad(c.getMinutes())>s.time)return;}
+      var z=sz[m.id]||{},x={m:m,time:s.time,n:z.n||0};
+      if(tk[m.id]){x.st='taken';x.at=tk[m.id];}
+      else if(sk[m.id]){x.st='skipped';x.at=sk[m.id];}
+      else if(isToday&&z.until&&z.until>Date.now()){x.st='snoozed';x.until=z.until;}
+      else if(isToday&&s.time>hm)x.st='upcoming';
+      else if(isToday&&minsSince(s.time)<=120)x.st='due';
+      else x.st='missed';
+      rows.push(x);
+    });
+  });
+  return rows;
+}
+function statusPill(x){
+  var t,c='';
+  if(x.st==='taken')t=typeof x.at==='number'?'أكّدت · '+fmtClock(x.at):'أكّدت';
+  else if(x.st==='skipped'){t='أوقفت التنبيه';c=' warnp';}
+  else if(x.st==='snoozed'){t='مؤجلة حتى '+fmtClock(x.until);c=' wait';}
+  else if(x.st==='upcoming'){t='قادمة';c=' wait';}
+  else if(x.st==='due'){t='حان وقتها';c=' warnp';}
+  else {t='فاتت';c=' miss';}
+  if(x.n&&x.st!=='snoozed')t+=' · أُجّلت '+(x.n===1?'مرة':(x.n===2?'مرتين':x.n+' مرات'));
+  return '<span class="pill'+c+'">'+t+'</span>';
+}
 function nextSlot(){
-  var t=takenToday();
-  var l=slots().map(function(s){return {time:s.time,meds:s.meds.filter(function(m){return !t[m.id];})};}).filter(function(s){return s.meds.length;});
-  return l[0]||null;
+  var day=dayStatus(todayKey()),hm=nowHM();
+  var sn=day.filter(function(x){return x.st==='snoozed';}).sort(function(a,b){return a.until-b.until;});
+  var open=day.filter(function(x){return x.st==='upcoming'||x.st==='due';});
+  var late=open.filter(function(x){return x.st==='due';}).sort(function(a,b){return a.time<b.time?1:-1;});
+  var pick=null;
+  if(late.length){var t=late[0].time;pick={time:t,meds:late.filter(function(x){return x.time===t;}).map(function(x){return x.m;})};}
+  else if(sn.length){var u=sn[0].time;var l=sn.filter(function(x){return x.time===u;});pick={time:u,snoozed:true,until:l[0].until,meds:l.map(function(x){return x.m;})};}
+  else{var up=open.sort(function(a,b){return a.time<b.time?-1:1;});if(up.length){var v=up[0].time;pick={time:v,meds:up.filter(function(x){return x.time===v;}).map(function(x){return x.m;})};}}
+  return pick;
 }
 function upcomingAppts(){
   var k=todayKey();
@@ -287,63 +341,96 @@ var I={
   trash:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></svg>',
   edit:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
   cam:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#0F5E59" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>',
+  check:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
+  clock:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
   phone:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>'
 };
 function formIcon(f){return f==='syrup'?I.syrup:(f==='drops'?I.drop:(f==='injection'?I.syringe:I.pill));}
-function thumb(m){return '<span class="thumb">'+(m.photo?'<img alt="" src="'+esc(m.photo)+'">':formIcon(m.form))+'</span>';}
+function thumb(m,big){return '<span class="thumb'+(big?' lg':'')+'">'+(m.photo?'<img alt="" src="'+esc(m.photo)+'">':formIcon(m.form))+'</span>';}
 
 /* ---------- views ---------- */
+function ring(done,total,size){
+  size=size||132;var r=size/2-10,c=2*Math.PI*r,p=total?done/total:0;
+  return '<svg width="'+size+'" height="'+size+'" viewBox="0 0 '+size+' '+size+'" role="img" aria-label="أخذت '+done+' من '+total+'">'+
+    '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="rgba(255,255,255,.22)" stroke-width="12"/>'+
+    '<circle cx="'+size/2+'" cy="'+size/2+'" r="'+r+'" fill="none" stroke="#fff" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(c*p)+' '+c+'" transform="rotate(-90 '+size/2+' '+size/2+')"/>'+
+    '<text x="50%" y="47%" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="30" font-weight="700" font-family="inherit" direction="ltr">'+done+'/'+total+'</text>'+
+    '<text x="50%" y="68%" text-anchor="middle" fill="#CFE6E3" font-size="12" font-family="inherit">جرعات اليوم</text></svg>';
+}
 function vHome(){
-  var n=nextSlot(),a=upcomingAppts()[0],bp=lastVital('bp'),su=lastVital('sugar');
-  var h='';
-  if(n){
-    h+='<section class="hero"><p class="k">الجرعة القادمة · '+esc(fmtTime(n.time))+'</p><ul>';
-    n.meds.forEach(function(m){h+='<li>'+thumb(m)+'<span>'+esc(m.name)+'<small>'+esc(doseText(m))+'</small></span></li>';});
-    h+='</ul><button class="btn light block" style="margin-top:14px" data-act="takeSlot" data-id="'+n.time+'">'+(n.meds.length>1?'أخذتها كلها':'تم أخذ الدواء')+'</button></section>';
-  }else if(S.meds.length){
-    h+='<section class="hero"><p class="k">أدوية اليوم</p><h2>أخذت كل جرعات اليوم</h2><p>أحسنت، استمر على هذا.</p></section>';
-  }else{
-    h+='<section class="hero"><p class="k">ابدأ من هنا</p><h2>أضف أدويتك</h2><p>ليذكّرك التطبيق بمواعيدها كل يوم.</p>'+
+  var k=todayKey(),day=dayStatus(k),a=upcomingAppts()[0],h='';
+  var c={taken:0,skipped:0,missed:0,snoozed:0,upcoming:0,due:0};
+  day.forEach(function(x){c[x.st]++;});
+  var total=day.length;
+  if(!S.meds.length){
+    h+='<section class="hero"><p class="k">ابدأ من هنا</p><h2>أضف أدويتك</h2><p>ليذكّرك التطبيق بمواعيدها كل يوم ويتابع التزامك.</p>'+
        '<button class="btn light block" style="margin-top:12px" data-act="addMed">إضافة دواء</button></section>';
+  }else{
+    var msg=c.taken===total?'أحسنت، أخذت كل جرعات اليوم':(c.missed?'لديك '+c.missed+' جرعة فاتت ولم تُسجَّل':(c.due?'حان وقت جرعة لم تُسجَّل بعد':(c.snoozed?'لديك جرعة مؤجلة':'متبقٍ '+(total-c.taken-c.skipped)+' جرعة اليوم')));
+    h+='<section class="hero" style="display:flex;align-items:center;gap:16px">'+ring(c.taken,total)+
+       '<div class="grow"><p class="k">ملخص اليوم</p><h2 style="font-size:18px;line-height:1.5">'+msg+'</h2>'+
+       '<div class="hstats">'+
+       '<span><b>'+c.taken+'</b>أُخذت</span><span><b>'+(c.upcoming+c.snoozed+c.due)+'</b>متبقية</span><span><b>'+(c.missed+c.skipped)+'</b>فاتت أو أُوقفت</span>'+
+       '</div></div></section>';
+  }
+  var next=nextSlot();
+  if(next){
+    var late=next.time<nowHM();
+    h+='<section class="card next"><div class="slot-h"><p class="t">'+(next.snoozed?'جرعة مؤجلة':(late?'جرعة متأخرة':'الجرعة القادمة'))+'</p><span class="pill'+(late&&!next.snoozed?' miss':'')+'">'+esc(next.snoozed?'مؤجلة حتى '+fmtClock(next.until):fmtTime(next.time))+'</span></div><div class="list">';
+    next.meds.forEach(function(m){h+='<div class="row">'+thumb(m,true)+'<div class="grow"><p class="t" style="font-size:17px">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p></div></div>';});
+    var ids=next.meds.map(function(m){return m.id;}).join(',');
+    h+='</div><div class="acts"><button class="btn" data-act="doTake" data-id="'+ids+'">'+I.check+'<span>'+(next.meds.length>1?'أخذتها كلها':'أخذته')+'</span></button>'+
+       (next.snoozed?'<button class="btn soft" data-act="doUnsnooze" data-id="'+ids+'">إلغاء التأجيل</button>':'<button class="btn soft" data-act="snoozeMenu" data-id="'+ids+'">'+I.clock+'<span>تأجيل</span></button>')+
+       '<button class="btn soft" data-act="doSkip" data-id="'+ids+'" style="color:var(--danger)">إيقاف</button></div></section>';
+  }
+  if(S.meds.length){
+    h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">أدوية اليوم</h2><button class="btn sm" style="background:transparent;color:var(--brand)" data-go="meds">عرض الكل</button></div><section class="card list">';
+    day.forEach(function(x){
+      h+='<div class="row">'+thumb(x.m)+'<div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div>'+statusPill(x)+'</div>';
+    });
+    h+='</section>';
+  }
+  var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
+  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">قياسات اليوم</h2><button class="btn sm" style="background:transparent;color:var(--brand)" data-act="addVital">'+I.plus+'<span>تسجيل</span></button></div>';
+  if(tv.length){
+    h+='<div class="grid2">';
+    tv.slice().reverse().forEach(function(v){
+      var st=v.type==='bp'?bpStatus(v.value):(v.type==='sugar'?sugarStatus(v.value):'');
+      h+='<div class="card"><p class="s" style="margin:0">'+TYPES[v.type].name+' · '+esc(fmtClock(v.ts))+'</p><p class="t" style="font-size:22px">'+esc(v.value)+' <small class="s" style="font-weight:400">'+TYPES[v.type].unit+'</small></p>'+(st?'<span class="pill'+(st==='طبيعي'||st==='ضمن المعتاد'?'':' miss')+'">'+st+'</span>':'')+'</div>';
+    });
+    h+='</div>';
+  }else{
+    h+='<section class="card"><p class="empty" style="padding:8px">لم تسجّل أي قياس اليوم.</p></section>';
   }
   if(a){
-    h+='<section class="card row"><div class="grow"><p class="s" style="margin:0">الموعد القادم</p><p class="t" style="margin-top:4px">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div>'+
-       '<button class="btn soft sm" data-go="appts">التفاصيل</button></section>';
-  }
-  h+='<div class="grid2">'+
-     '<button class="tile" data-act="addMed">'+I.pill+'<span>إضافة دواء</span></button>'+
-     '<button class="tile" data-act="addAppt">'+I.cal+'<span>حجز موعد</span></button>'+
-     '<button class="tile" data-act="addVital">'+I.pulse+'<span>تسجيل قياس</span></button>'+
-     '<button class="tile" data-go="report">'+I.report+'<span>التقرير</span></button></div>';
-  if(bp||su){
-    h+='<h2 class="sec">آخر القياسات</h2><div class="grid2">';
-    if(bp)h+='<div class="card"><p class="s" style="margin:0">ضغط الدم</p><p class="t" style="font-size:20px">'+esc(bp.value)+'</p></div>';
-    if(su)h+='<div class="card"><p class="s" style="margin:0">السكر (ملغ/دل)</p><p class="t" style="font-size:20px">'+esc(su.value)+'</p></div>';
-    h+='</div>';
+    h+='<section class="card row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="s" style="margin:0">الموعد القادم</p><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div></section>';
   }
   return h;
 }
-
 function vMeds(){
   var h='<div class="seg" role="group" aria-label="القسم"><button data-seg="meds" aria-pressed="'+(medSeg==='meds')+'">الأدوية</button><button data-seg="vitals" aria-pressed="'+(medSeg==='vitals')+'">القياسات</button></div>';
   return h+(medSeg==='meds'?vMedList():vVitals());
 }
 
 function vMedList(){
-  var t=takenToday(),sl=slots(),h='';
-  var total=S.meds.length,done=S.meds.filter(function(m){return t[m.id];}).length;
-  if(total){
-    h+='<section class="card"><p class="t">أخذت '+done+' من '+total+' جرعات اليوم</p><div class="bar" aria-hidden="true"><div style="width:'+Math.round(done/total*100)+'%"></div></div></section>';
+  var day=dayStatus(todayKey()),sl=slots(),h='';
+  var byId={};day.forEach(function(x){byId[x.m.id]=x;});
+  var total=day.length,done=day.filter(function(x){return x.st==='taken';}).length;
+  if(S.meds.length){
+    h+='<section class="card"><p class="t">أخذت '+done+' من '+total+' جرعات اليوم</p><div class="bar" aria-hidden="true"><div style="width:'+(total?Math.round(done/total*100):0)+'%"></div></div></section>';
     sl.forEach(function(s){
-      var allDone=s.meds.every(function(m){return t[m.id];});
+      var open=s.meds.filter(function(m){var x=byId[m.id];return x&&x.st!=='taken'&&x.st!=='skipped';});
       h+='<section class="card"><div class="slot-h"><p class="time">'+esc(fmtTime(s.time))+'</p>'+
-         (s.meds.length>1?'<button class="btn sm '+(allDone?'soft':'')+'" data-act="takeSlot" data-id="'+s.time+'">'+(allDone?'تمت كلها':'أخذتها كلها')+'</button>':'')+
+         (open.length>1?'<button class="btn sm" data-act="doTake" data-id="'+open.map(function(m){return m.id;}).join(',')+'">أخذتها كلها</button>':'')+
          '</div><div class="list">';
       s.meds.forEach(function(m){
-        var d=!!t[m.id];
-        h+='<div class="row">'+thumb(m)+'<div class="grow"><p class="t">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p></div>'+
-           '<button class="btn sm '+(d?'soft':'')+'" aria-pressed="'+d+'" data-act="take" data-id="'+m.id+'">'+(d?'تم':'أخذته')+'</button>'+
-           '<button class="icon-btn" aria-label="تعديل '+esc(m.name)+'" data-act="editMed" data-id="'+m.id+'">'+I.edit+'</button></div>';
+        var x=byId[m.id]||{st:'upcoming',m:m};
+        var btn;
+        if(x.st==='taken'||x.st==='skipped')btn='<button class="btn sm soft" data-act="doseMenu" data-id="'+m.id+'">'+(x.st==='taken'?'تم':'أُوقف')+'</button>';
+        else btn='<button class="btn sm" data-act="doTake" data-id="'+m.id+'">أخذته</button>';
+        h+='<div class="row">'+thumb(m)+'<div class="grow"><p class="t">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p>'+(x.st!=='upcoming'?statusPill(x):'')+'</div>'+btn+
+           '<button class="icon-btn" aria-label="خيارات '+esc(m.name)+'" data-act="doseMenu" data-id="'+m.id+'">'+I.more+'</button></div>';
       });
       h+='</div></section>';
     });
@@ -352,10 +439,9 @@ function vMedList(){
   }
   h+='<div class="grid2"><button class="btn" data-act="addMed">'+I.plus+'<span>دواء واحد</span></button>'+
      '<button class="btn soft" data-act="addGroup">'+I.plus+'<span>عدة أدوية معاً</span></button></div>';
-  h+='<p class="s" style="text-align:center">'+(window.Android?'يصلك تنبيه في وقت كل جرعة حتى والتطبيق مغلق.':'يظهر التذكير في وقت الجرعة ما دام التطبيق مفتوحاً.')+'</p>';
+  h+='<p class="s" style="text-align:center">'+(window.Android?'يصلك تنبيه فيه صورة الدواء وجرعته، مع أزرار: أخذته، تأجيل، إيقاف التنبيه.':'يظهر التذكير في وقت الجرعة ما دام التطبيق مفتوحاً.')+'</p>';
   return h;
 }
-
 function vVitals(){
   var h='<div class="chips" role="group" aria-label="نوع القياس">';
   Object.keys(TYPES).forEach(function(k){h+='<button class="chip" aria-pressed="'+(k===vType)+'" data-vtype="'+k+'">'+TYPES[k].name+'</button>';});
@@ -413,27 +499,21 @@ function vAppts(){
 
 /* ---------- report ---------- */
 function buildReport(days){
-  var now=new Date(),nowHM=pad(now.getHours())+':'+pad(now.getMinutes());
-  var out={days:[],due:0,taken:0,missed:0,vitals:{}};
+  var now=new Date();
+  var out={days:[],due:0,taken:0,missed:0,skipped:0,snoozedTimes:0,vitals:{}};
   for(var i=0;i<days;i++){
     var d=new Date(now);d.setDate(now.getDate()-i);
-    var k=dayKey(d),isToday=i===0;
-    var end=new Date(d);end.setHours(23,59,59,999);
-    var tk=takenOn(k);
-    var rows=[];
-    slots().forEach(function(s){
-      s.meds.forEach(function(m){
-        if((m.created||0)>end.getTime())return;
-        var startDay=dayKey(new Date(m.created||0));
-        if(startDay===k&&!tk[m.id]){var c=new Date(m.created);if(pad(c.getHours())+':'+pad(c.getMinutes())>s.time)return;}
-        var st,at=tk[m.id];
-        if(at)st='taken';else if(isToday&&s.time>nowHM)st='wait';else st='missed';
-        rows.push({m:m,time:s.time,st:st,at:at});
-        if(st!=='wait'){out.due++;if(st==='taken')out.taken++;else out.missed++;}
-      });
+    var k=dayKey(d);
+    var rows=dayStatus(k);
+    rows.forEach(function(x){
+      if(x.st==='upcoming'||x.st==='due')return;
+      if(x.st==='snoozed'){out.snoozedTimes+=x.n||1;return;}
+      out.due++;
+      if(x.st==='taken')out.taken++;else if(x.st==='skipped')out.skipped++;else out.missed++;
+      if(x.n)out.snoozedTimes+=x.n;
     });
     var vit=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
-    if(rows.length||vit.length)out.days.push({k:k,rows:rows,vit:vit,isToday:isToday});
+    if(rows.length||vit.length)out.days.push({k:k,rows:rows,vit:vit,isToday:i===0});
   }
   var from=new Date(now);from.setDate(now.getDate()-days+1);from.setHours(0,0,0,0);
   Object.keys(TYPES).forEach(function(t){
@@ -453,9 +533,13 @@ function vReport(){
   h+='</div>';
   if(!S.meds.length&&!S.vitals.length){return h+'<section class="card"><p class="empty">سيظهر هنا تقرير بالأدوية التي أخذتها والقياسات التي سجّلتها.</p></section>';}
   var pct=r.due?Math.round(r.taken/r.due*100):null;
-  h+='<section class="hero"><p class="k">الالتزام بالأدوية</p><p class="big">'+(pct==null?'—':pct+'٪')+'</p><p>'+(r.due?'أخذت '+r.taken+' من '+r.due+' جرعة حان وقتها':'لم يحن وقت أي جرعة بعد')+'</p>'+
+  h+='<section class="hero"><p class="k">الالتزام بالأدوية</p><p class="big">'+(pct==null?'—':pct+'٪')+'</p><p>'+(r.due?'أكّدت أخذ '+r.taken+' من '+r.due+' جرعة حان وقتها':'لم يحن وقت أي جرعة بعد')+'</p>'+
      (r.due?'<div class="bar" style="background:rgba(255,255,255,.25)" aria-hidden="true"><div style="width:'+pct+'%;background:#fff"></div></div>':'')+'</section>';
-  h+='<div class="grid2"><div class="card stat"><span class="s" style="margin:0">جرعات مأخوذة</span><b>'+r.taken+'</b></div><div class="card stat"><span class="s" style="margin:0">جرعات فائتة</span><b style="color:'+(r.missed?'var(--danger)':'var(--ink)')+'">'+r.missed+'</b></div></div>';
+  h+='<div class="grid2">'+
+     '<div class="card stat"><span class="s" style="margin:0">أكّدت أخذها</span><b>'+r.taken+'</b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">أجّلتها</span><b>'+r.snoozedTimes+' <small class="s" style="font-weight:400">مرة</small></b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">أوقفت تنبيهها</span><b style="color:'+(r.skipped?'var(--warn)':'var(--ink)')+'">'+r.skipped+'</b></div>'+
+     '<div class="card stat"><span class="s" style="margin:0">فاتت دون تسجيل</span><b style="color:'+(r.missed?'var(--danger)':'var(--ink)')+'">'+r.missed+'</b></div></div>';
   var vk=Object.keys(r.vitals);
   if(vk.length){
     h+='<h2 class="sec">القياسات في هذه المدة</h2><section class="card list">';
@@ -470,11 +554,10 @@ function vReport(){
   h+='<h2 class="sec">التفاصيل يوماً بيوم</h2>';
   if(!r.days.length)h+='<section class="card"><p class="empty">لا شيء في هذه المدة.</p></section>';
   r.days.forEach(function(d){
-    var tk=d.rows.filter(function(x){return x.st==='taken';}).length,due=d.rows.filter(function(x){return x.st!=='wait';}).length;
-    h+='<section class="card"><div class="slot-h"><p class="t">'+(d.isToday?'اليوم · ':'')+esc(fmtDate(d.k))+'</p>'+(d.rows.length?'<span class="pill'+(tk<due?' miss':'')+'">'+tk+' / '+due+'</span>':'')+'</div><div class="list">';
+    var tk=d.rows.filter(function(x){return x.st==='taken';}).length,due=d.rows.filter(function(x){return x.st!=='upcoming'&&x.st!=='snoozed'&&x.st!=='due';}).length;
+    h+='<section class="card"><div class="slot-h"><p class="t">'+(d.isToday?'اليوم · ':'')+esc(fmtDate(d.k))+'</p>'+(due?'<span class="pill'+(tk<due?' miss':'')+'">'+tk+' من '+due+'</span>':'')+'</div><div class="list">';
     d.rows.forEach(function(x){
-      var label=x.st==='taken'?(typeof x.at==='number'?'أُخذ '+fmtClock(x.at):'أُخذ'):(x.st==='wait'?'لم يحن وقته':'لم يُؤخذ');
-      h+='<div class="row"><div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">موعده '+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div><span class="pill'+(x.st==='missed'?' miss':(x.st==='wait'?' wait':''))+'">'+label+'</span></div>';
+      h+='<div class="row"><div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">موعده '+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div>'+statusPill(x)+'</div>';
     });
     d.vit.forEach(function(v){
       h+='<div class="row"><div class="grow"><p class="t">'+TYPES[v.type].name+'</p><p class="s">'+esc(fmtClock(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p></div>';
@@ -486,18 +569,19 @@ function vReport(){
 }
 function reportText(){
   var r=buildReport(repDays),p=S.profile,L=[];
+  var W={taken:'أكّدت أخذه',skipped:'أوقفت التنبيه',snoozed:'مؤجل',upcoming:'لم يحن وقته',due:'حان وقته',missed:'فات دون تسجيل'};
   L.push('تقرير Health'+(p.name?' — '+p.name:'')+' ('+(repDays===1?'اليوم':'آخر '+repDays+' أيام')+')');
   var cl=condList(p),al=algList(p);if(cl.length)L.push('أمراض مزمنة: '+cl.join('، '));if(al.length)L.push('حساسية: '+al.join('، '));
   if(r.due)L.push('الالتزام بالأدوية: '+Math.round(r.taken/r.due*100)+'٪ ('+r.taken+' من '+r.due+')');
+  L.push('أكّدت: '+r.taken+' · أجّلت: '+r.snoozedTimes+' مرة · أوقفت: '+r.skipped+' · فاتت: '+r.missed);
   Object.keys(r.vitals).forEach(function(t){var v=r.vitals[t];L.push(TYPES[t].name+': آخر قراءة '+v.last.value+' '+TYPES[t].unit+'، '+v.count+' قراءة');});
   r.days.forEach(function(d){
     L.push('');L.push(fmtDate(d.k)+':');
-    d.rows.forEach(function(x){L.push('- '+x.m.name+' ('+fmtTime(x.time)+'): '+(x.st==='taken'?'أُخذ':(x.st==='wait'?'لم يحن وقته':'لم يُؤخذ')));});
+    d.rows.forEach(function(x){L.push('- '+x.m.name+' ('+fmtTime(x.time)+'): '+W[x.st]+(x.st==='taken'&&typeof x.at==='number'?' '+fmtClock(x.at):'')+(x.n?'، أُجّل '+x.n+' مرة':''));});
     d.vit.forEach(function(v){L.push('- '+TYPES[v.type].name+': '+v.value);});
   });
   return L.join('\n');
 }
-
 /* ---------- profile ---------- */
 function age(iso){if(!iso)return '';var b=new Date(iso+'T00:00'),n=new Date();var a=n.getFullYear()-b.getFullYear();if(n<new Date(n.getFullYear(),b.getMonth(),b.getDate()))a--;return a>=0?a+' سنة':'';}
 function vProfile(){
@@ -762,6 +846,48 @@ function groupRow(i){
     '<div class="three"><label class="l">الجرعة<input name="g_amount" inputmode="decimal" placeholder="مثلاً 500"></label><label class="l">الوحدة<select name="g_unit">'+unitOptions()+'</select></label></div></div>';
 }
 
+function slotOf(id){var m=S.meds.filter(function(q){return q.id===id;})[0];return m?'slot-'+m.time:null;}
+function doseAction(kind,ids,min,at,day,until){
+  if(!doseAction.fromNative&&dlg.open)closeDlg();
+  day=day||todayKey();at=at||Date.now();
+  if(!S.taken[day])S.taken[day]={};
+  ['skip','snz'].forEach(function(k){if(!S[k])S[k]={};if(!S[k][day])S[k][day]={};});
+  var tk=S.taken[day],sk=S.skip[day],sz=S.snz[day];
+  var slotsTouched={};
+  ids.forEach(function(id){
+    var sl=slotOf(id);if(sl)slotsTouched[sl]=(slotsTouched[sl]||[]).concat(id);
+    var z=sz[id]||{};
+    if(kind==='take'){tk[id]=at;delete sk[id];if(z.until){z.until=0;sz[id]=z;}}
+    else if(kind==='skip'){sk[id]=at;delete tk[id];if(z.until){z.until=0;sz[id]=z;}}
+    else if(kind==='snooze'){z.n=(z.n||0)+1;z.until=until||(at+(min||10)*60000);sz[id]=z;}
+    else if(kind==='unsnooze'){z.until=0;sz[id]=z;}
+    else if(kind==='undo'){delete tk[id];delete sk[id];}
+  });
+  if(window.Android&&!doseAction.fromNative){
+    try{
+      Object.keys(slotsTouched).forEach(function(sl){
+        if(kind==='snooze'){var z=sz[slotsTouched[sl][0]];window.Android.snooze(sl,z.until,slotsTouched[sl].join(','));}
+        else{window.Android.cancelSnooze(sl);if(kind!=='undo'&&kind!=='unsnooze')window.Android.dismiss(sl);}
+      });
+    }catch(e){}
+  }
+  save();render();
+  if(!doseAction.fromNative){
+    var msg={take:'تم تأكيد أخذ الدواء',skip:'أوقفت التنبيه لهذه الجرعة',snooze:'سأذكّرك بعد '+(min||10)+' دقيقة',unsnooze:'أوقفت التأجيل',undo:'تم التراجع'}[kind];
+    if(msg)toast(msg);
+  }
+}
+window.onNativeEvents=function(){
+  try{
+    if(!(window.Android&&window.Android.pullEvents))return;
+    var ev=JSON.parse(window.Android.pullEvents()||'[]');
+    if(!ev.length){render();return;}
+    doseAction.fromNative=true;
+    ev.forEach(function(e){doseAction(e.a,e.ids||[],null,e.at,e.day,e.until);});
+    doseAction.fromNative=false;
+    render();
+  }catch(e){doseAction.fromNative=false;}
+};
 var ACT={
   addMed:function(){
     openForm(medFormHtml(null,false),function(f){
@@ -794,13 +920,34 @@ var ACT={
   photo:function(){pickPhoto(setPhoto);},
   rmPhoto:function(){setPhoto('');var b=form.querySelector('[data-act="rmPhoto"]');if(b)b.remove();},
   delMedIn:function(id){ask('حذف هذا الدواء؟',function(){S.meds=S.meds.filter(function(m){return m.id!==id;});});},
-  take:function(id){var t=takenToday();if(t[id])delete t[id];else t[id]=Date.now();save();render();if(t[id])toast('تم تسجيل الجرعة');},
-  takeSlot:function(time){
-    var t=takenToday(),l=S.meds.filter(function(m){return m.time===time;});
-    var all=l.every(function(m){return t[m.id];});
-    l.forEach(function(m){if(all)delete t[m.id];else if(!t[m.id])t[m.id]=Date.now();});
-    save();render();if(!all)toast('تم تسجيل الجرعة');
+  doTake:function(ids){doseAction('take',ids.split(','));},
+  doSkip:function(ids){doseAction('skip',ids.split(','));},
+  doUnsnooze:function(ids){doseAction('unsnooze',ids.split(','));},
+  snoozeMenu:function(ids){
+    form.innerHTML='<h3>تأجيل التذكير</h3><p class="s" style="margin:0">سيذكّرك التطبيق مرة أخرى بعد:</p><div class="grid2">'+
+      [10,30,60,120].map(function(n){return '<button class="btn soft" type="button" data-act="doSnooze" data-id="'+ids+'" data-min="'+n+'">'+(n<60?n+' دقيقة':(n===60?'ساعة':'ساعتين'))+'</button>';}).join('')+
+      '</div><div class="actions"><button class="btn soft" type="button" data-close="1">إلغاء</button></div>';
+    onSubmit=null;openDlg();
   },
+  doSnooze:function(ids,b){closeDlg();doseAction('snooze',ids.split(','),+b.dataset.min||10);},
+  doseMenu:function(id){
+    var x=dayStatus(todayKey()).filter(function(r){return r.m.id===id;})[0];
+    var m=S.meds.filter(function(q){return q.id===id;})[0];if(!m)return;
+    var st=x?x.st:'upcoming';
+    var b='';
+    if(st==='taken'||st==='skipped')b+='<button class="btn soft" type="button" data-act="doUndo" data-id="'+id+'">تراجع: لم آخذه بعد</button>';
+    else{
+      b+='<button class="btn" type="button" data-act="doTake" data-id="'+id+'">'+I.check+'<span>تأكيد: أخذته</span></button>';
+      if(st==='snoozed')b+='<button class="btn soft" type="button" data-act="doUnsnooze" data-id="'+id+'">إيقاف التأجيل</button>';
+      else b+='<button class="btn soft" type="button" data-act="snoozeMenu" data-id="'+id+'">'+I.clock+'<span>تأجيل التذكير</span></button>';
+      b+='<button class="btn soft" type="button" data-act="doSkip" data-id="'+id+'" style="color:var(--danger)">إيقاف التنبيه لهذه الجرعة</button>';
+    }
+    b+='<button class="btn soft" type="button" data-act="editMed" data-id="'+id+'">'+I.edit+'<span>تعديل الدواء</span></button>';
+    form.innerHTML='<div class="row">'+thumb(m,true)+'<div class="grow"><h3 style="margin:0">'+esc(m.name)+'</h3><p class="s">'+esc(fmtTime(m.time))+' · '+esc(doseText(m))+'</p>'+(x?statusPill(x):'')+'</div></div>'+
+      '<div style="display:flex;flex-direction:column;gap:8px">'+b+'</div><div class="actions"><button class="btn soft" type="button" data-close="1">إغلاق</button></div>';
+    onSubmit=null;openDlg();
+  },
+  doUndo:function(id){doseAction('undo',[id]);},
   addAppt:function(){
     openForm('<h3>موعد جديد</h3><label class="l">اسم الطبيب<input name="doctor" required></label><label class="l">التخصص<input name="spec"></label><div class="two"><label class="l">اليوم<input name="date" type="date" required value="'+todayKey()+'"></label><label class="l">الوقت<input name="time" type="time" required value="10:00"></label></div><label class="l">المكان<input name="place" placeholder="اسم العيادة أو المستشفى"></label>',
       function(f){S.appts.push({id:uid(),doctor:val(f,'doctor'),spec:val(f,'spec'),date:val(f,'date'),time:val(f,'time'),place:val(f,'place')});toast('تم حفظ الموعد');});
@@ -840,22 +987,25 @@ document.addEventListener('click',function(e){
 /* reminders while open */
 var fired={};
 function checkReminders(){
-  var now=new Date(),hm=pad(now.getHours())+':'+pad(now.getMinutes()),t=takenToday();
-  slots().forEach(function(s){
-    var k=todayKey()+s.time;
-    var left=s.meds.filter(function(m){return !t[m.id];});
-    if(s.time===hm&&left.length&&!fired[k]){
-      fired[k]=1;
-      toast('حان وقت '+left.map(function(m){return m.name;}).join('، '));
-      try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}
-    }
+  var hm=nowHM(),now=Date.now(),due=[];
+  dayStatus(todayKey()).forEach(function(x){
+    var key=null;
+    if(x.st==='due'&&x.time===hm)key=todayKey()+x.m.id+x.time;
+    var z=mapOn('snz',todayKey())[x.m.id];
+    if(z&&z.until&&z.until<=now&&z.until>now-60000)key=todayKey()+x.m.id+'s'+z.until;
+    if(key&&!fired[key]){fired[key]=1;due.push(x.m.name);}
   });
+  if(due.length){
+    render();
+    if(!window.Android){toast('حان وقت '+due.join('، '));try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}
+  }
 }
 setInterval(checkReminders,20000);checkReminders();
 
 render();
 if(!S.profile.name&&!S.profile.done)startWizard(false);
 syncNative();
+if(window.onNativeEvents)window.onNativeEvents();
 connectDb();
 })();
 </script>
