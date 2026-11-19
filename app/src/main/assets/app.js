@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='1.5';
+var KEY='health-app-v1',mem=null,VERSION='1.6';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -335,7 +335,7 @@ function vToday(){
     h+='<div class="grid2">';
     tv.slice().reverse().forEach(function(v){
       var st=vitalStatus(v.type,v.value);
-      h+='<div class="card"><p class="s" style="margin:0">'+t(TYPES[v.type].name)+' · '+esc(fmtClock(v.ts))+'</p><p class="t" style="font-size:22px">'+esc(v.value)+' <small class="s" style="font-weight:400">'+t(TYPES[v.type].unit)+'</small></p>'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'')+'</div>';
+      h+='<button class="card" type="button" data-act="editVital" data-id="'+v.id+'" style="text-align:start;font-family:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px"><span class="s" style="margin:0">'+t(TYPES[v.type].name)+' · '+esc(fmtClock(v.ts))+'</span><span class="t" style="font-size:22px">'+esc(v.value)+' <small class="s" style="font-weight:400">'+t(TYPES[v.type].unit)+'</small></span><span style="display:flex;align-items:center;gap:6px;justify-content:space-between">'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'<span></span>')+'<span class="s" style="display:inline-flex;align-items:center;gap:4px">'+I.edit+t('تعديل')+'</span></span></button>';
     });
     h+='</div>';
   }else h+='<section class="card"><p class="empty" style="padding:8px">'+t('لم تسجّل أي قياس اليوم.')+'</p></section>';
@@ -383,7 +383,7 @@ function vVitals(){
     h+='<section class="card"><p class="t">'+t('آخر {0} قراءات',recent.length)+(vType==='bp'?' '+t('(الانقباضي)'):'')+'</p><div class="chart" role="img">';
     recent.forEach(function(v,i){var d=new Date(v.ts);h+='<div class="c"><div class="b" style="height:'+Math.max(6,Math.round((nums[i]-lo)/(max-lo||1)*100))+'%"></div><span>'+d.getDate()+'/'+(d.getMonth()+1)+'</span></div>';});
     h+='</div></section><section class="card list">';
-    list.slice().reverse().slice(0,10).forEach(function(v){h+='<div class="row"><div class="grow"><p class="s" style="margin:0">'+esc(fmtStamp(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('حذف القراءة')+'" data-act="delVital" data-id="'+v.id+'">'+I.trash+'</button></div>';});
+    list.slice().reverse().slice(0,10).forEach(function(v){h+='<div class="row"><div class="grow"><p class="s" style="margin:0">'+esc(fmtStamp(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button><button class="icon-btn" aria-label="'+t('حذف القراءة')+'" data-act="delVital" data-id="'+v.id+'">'+I.trash+'</button></div>';});
     h+='</section>';
   }else h+='<section class="card"><p class="empty">'+t('لا توجد قراءات {0} بعد.',t(TYPES[vType].name))+'</p></section>';
   h+='<button class="btn block" data-act="addVital">'+I.plus+'<span>'+t('تسجيل قياس جديد')+'</span></button>';
@@ -866,7 +866,15 @@ var ACT={
     openForm('<h3>'+t('تسجيل قياس')+'</h3><label class="l">'+t('النوع')+'<select name="type">'+opts+'</select></label><label class="l">'+t('القيمة')+'<input name="value" required inputmode="decimal" placeholder="'+t('مثلاً 120/80 للضغط')+'"></label><label class="l">'+t('ملاحظة')+'<input name="note" placeholder="'+t('اختياري')+'"></label>',
       function(f){var v=toLatinDigits(val(f,'value')).replace(/\\/g,'/'),ts=Date.now();S.vitals.push({id:uid(),type:val(f,'type'),value:v,note:val(f,'note'),ts:ts});log({ts:ts,k:'vital',type:val(f,'type'),v:v});vType=val(f,'type');if(tab!=='today'){tab='meds';medSeg='vitals';sub=null;}toast(t('تم حفظ القياس'));});
   },
-  delVital:function(id){ask(t('حذف هذه القراءة؟'),function(){S.vitals=S.vitals.filter(function(v){return v.id!==id;});});},
+  editVital:function(id){
+    var v=S.vitals.filter(function(x){return x.id===id;})[0];if(!v)return;
+    var opts=Object.keys(TYPES).map(function(k){return '<option value="'+k+'"'+(k===v.type?' selected':'')+'>'+t(TYPES[k].name)+' ('+t(TYPES[k].unit)+')</option>';}).join('');
+    openForm('<h3>'+t('تعديل القراءة')+'</h3><p class="s" style="margin:0">'+esc(fmtStamp(v.ts))+'</p><label class="l">'+t('النوع')+'<select name="type">'+opts+'</select></label><label class="l">'+t('القيمة')+'<input name="value" required inputmode="decimal" value="'+esc(v.value)+'"></label><label class="l">'+t('ملاحظة')+'<input name="note" value="'+esc(v.note||'')+'"></label>'+
+      '<button class="btn sm link" type="button" data-act="delVital" data-id="'+id+'" style="color:var(--danger)">'+I.trash+'<span>'+t('حذف هذه القراءة')+'</span></button>',
+      function(f){var old=v.ts;v.type=val(f,'type');v.value=toLatinDigits(val(f,'value')).replace(/\\/g,'/');v.note=val(f,'note');
+        S.hist.forEach(function(e){if(e.k==='vital'&&e.ts===old){e.type=v.type;e.v=v.value;}});toast(t('تم حفظ التعديل'));});
+  },
+  delVital:function(id){ask(t('حذف هذه القراءة؟'),function(){var v=S.vitals.filter(function(x){return x.id===id;})[0];S.vitals=S.vitals.filter(function(x){return x.id!==id;});if(v)S.hist=S.hist.filter(function(e){return !(e.k==='vital'&&e.ts===v.ts);});});},
   profPhoto:function(){pickPhoto(function(u){S.profile.photo=u;log({k:'profile'});save();render();toast(t('تم حفظ الصورة'));});},
   profPhotoRm:function(){delete S.profile.photo;save();render();},
   pwSet:function(){openForm('<h3>'+t('تعيين كلمة مرور')+'</h3>'+pwFormHtml(false),savePwFromForm);},

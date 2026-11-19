@@ -28,4 +28,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete health-latest --yes --cleanup-tag || true
-          gh release create health-latest Health.apk --target health-app --title "Health 1.5" --notes-file release-notes.md
+          gh release create health-latest Health.apk --target health-app --title "Health 1.6" --notes-file release-notes.md

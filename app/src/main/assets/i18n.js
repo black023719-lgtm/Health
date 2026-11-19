@@ -167,6 +167,7 @@ var D={
 'عيّن كلمة مرور':['Mot de passe défini','Set a password'],
 'غيّر كلمة المرور':['Mot de passe modifié','Changed password'],
 'أعاد تعيين كلمة المرور':['Mot de passe réinitialisé','Reset password'],
+'تعديل القراءة':['Modifier la mesure','Edit reading'],'حذف هذه القراءة':['Supprimer cette mesure','Delete this reading'],
 'tab_today':['Jour','Today'],'tab_meds':['Traitement','Medicines'],'tab_appts':['RDV','Visits'],'tab_history':['Historique','History'],'tab_report':['Rapport','Report'],'tab_settings':['Réglages','Settings']
 };
 var HLANG='ar';

@@ -6,8 +6,20 @@ android {
         applicationId 'com.mohamed.health'
         minSdk 26
         targetSdk 34
-        versionCode 5
-        versionName '1.5'
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '6') + 100
+        versionName '1.6'
+    }
+    signingConfigs {
+        fixed {
+            storeFile file('health.keystore')
+            storePassword 'healthapp'
+            keyAlias 'health'
+            keyPassword 'healthapp'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release { signingConfig signingConfigs.fixed }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
