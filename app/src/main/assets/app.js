@@ -201,12 +201,95 @@ var I={
   phone:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A15 15 0 0 1 4 5a1 1 0 0 1 1-1z"/></svg>',
   check:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>',
   clock:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  key:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
+  out:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
   more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
 };
 /* chevron pointing "back" (toward the start edge) and "forward" for the current direction */
 function chev(forward){var rtl=lang==='ar';var right=forward?!rtl:rtl;return '<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="'+(right?'M9 6l6 6-6 6':'M15 6l-6 6 6 6')+'"/></svg>';}
 function formIcon(f){return f==='syrup'?I.syrup:(f==='drops'?I.drop:(f==='injection'?I.syringe:I.pill));}
 function thumb(m,big){return '<span class="thumb'+(big?' lg':'')+'">'+(m.photo?'<img alt="" src="'+esc(m.photo)+'">':formIcon(m.form))+'</span>';}
+
+/* =================== account: password, photo =================== */
+function sha256(str){
+  function rr(n,x){return (x>>>n)|(x<<(32-n));}
+  var K=[0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H=[0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var b=unescape(encodeURIComponent(str)),bytes=[],i;
+  for(i=0;i<b.length;i++)bytes.push(b.charCodeAt(i));
+  var l=bytes.length*8;bytes.push(0x80);while(bytes.length%64!==56)bytes.push(0);
+  for(i=7;i>=0;i--)bytes.push(i>=4?0:(l>>>(i*8))&255);
+  for(var o=0;o<bytes.length;o+=64){
+    var w=[],j;for(j=0;j<16;j++)w[j]=(bytes[o+j*4]<<24)|(bytes[o+j*4+1]<<16)|(bytes[o+j*4+2]<<8)|bytes[o+j*4+3];
+    for(j=16;j<64;j++){var s0=rr(7,w[j-15])^rr(18,w[j-15])^(w[j-15]>>>3),s1=rr(17,w[j-2])^rr(19,w[j-2])^(w[j-2]>>>10);w[j]=(w[j-16]+s0+w[j-7]+s1)|0;}
+    var a=H[0],bb=H[1],c=H[2],d=H[3],e=H[4],f=H[5],g=H[6],h=H[7];
+    for(j=0;j<64;j++){var S1=rr(6,e)^rr(11,e)^rr(25,e),ch=(e&f)^(~e&g),t1=(h+S1+ch+K[j]+w[j])|0,S0=rr(2,a)^rr(13,a)^rr(22,a),mj=(a&bb)^(a&c)^(bb&c),t2=(S0+mj)|0;h=g;g=f;f=e;e=(d+t1)|0;d=c;c=bb;bb=a;a=(t1+t2)|0;}
+    H[0]=(H[0]+a)|0;H[1]=(H[1]+bb)|0;H[2]=(H[2]+c)|0;H[3]=(H[3]+d)|0;H[4]=(H[4]+e)|0;H[5]=(H[5]+f)|0;H[6]=(H[6]+g)|0;H[7]=(H[7]+h)|0;
+  }
+  return H.map(function(x){return ('00000000'+(x>>>0).toString(16)).slice(-8);}).join('');
+}
+function hashPw(pw,salt){return sha256(salt+'|'+pw);}
+function normAns(a){return toLatinDigits(String(a||'')).trim().toLowerCase().replace(/\s+/g,' ');}
+var SECQ=['ما اسم والدتك؟','ما اسم أول مدرسة درست فيها؟','ما اسم المدينة التي وُلدت فيها؟','ما اسم أقرب صديق لك في الطفولة؟','ما هو طعامك المفضل؟'];
+function hasPw(){return !!(S.auth&&S.auth.hash);}
+function avatarHtml(size){var p=S.profile;size=size||60;return '<span class="thumb" style="width:'+size+'px;height:'+size+'px;border-radius:'+(size/2)+'px">'+(p.photo?'<img alt="" src="'+esc(p.photo)+'">':I.user)+'</span>';}
+var locked=false;
+function renderLock(mode){
+  var el=document.getElementById('lock');
+  if(!locked){if(el)el.remove();return;}
+  if(!el){el=document.createElement('div');el.id='lock';el.className='wiz';el.setAttribute('role','dialog');el.setAttribute('aria-modal','true');document.body.appendChild(el);}
+  var p=S.profile,a=S.auth||{},h='<div class="in" style="justify-content:center">';
+  h+='<div style="display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">'+avatarHtml(84)+'<h2>'+(p.name?esc(p.name):'Health')+'</h2></div>';
+  if(mode==='forgot'){
+    h+='<p class="lead">'+t('أجب عن سؤال الأمان لتعيين كلمة مرور جديدة.')+'</p><p class="t">'+esc(t(a.q||''))+'</p>'+
+       '<label class="l">'+t('إجابتك')+'<input id="lk_ans" autocomplete="off"></label>'+
+       '<label class="l">'+t('كلمة المرور الجديدة')+'<input id="lk_new" type="password" autocomplete="new-password"></label>'+
+       '<label class="l">'+t('أعد كتابة كلمة المرور')+'<input id="lk_new2" type="password" autocomplete="new-password"></label>'+
+       '<button class="btn block" type="button" data-lk="reset">'+t('تعيين كلمة المرور')+'</button><button class="btn link" type="button" data-lk="back">'+t('رجوع')+'</button>';
+  }else{
+    h+='<p class="lead" style="text-align:center">'+t('أدخل كلمة المرور لفتح التطبيق')+'</p>'+
+       '<label class="l"><span class="sr">'+t('كلمة المرور')+'</span><input id="lk_pw" type="password" autocomplete="current-password" placeholder="'+t('كلمة المرور')+'"></label>'+
+       '<button class="btn block" type="button" data-lk="open">'+t('دخول')+'</button>'+
+       (a.q?'<button class="btn link" type="button" data-lk="forgot">'+t('نسيت كلمة المرور؟')+'</button>':'');
+  }
+  el.innerHTML=h+'</div>';
+  var f=el.querySelector('input');if(f)setTimeout(function(){try{f.focus();}catch(e){}},50);
+}
+function lockNow(){locked=true;closeDlg();renderLock();}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-lk]');if(!b)return;
+  var k=b.dataset.lk,a=S.auth;
+  if(k==='open'){var v=document.getElementById('lk_pw').value;if(hashPw(v,a.salt)===a.hash){locked=false;renderLock();render();}else{toast(t('كلمة المرور غير صحيحة'));document.getElementById('lk_pw').value='';}}
+  else if(k==='forgot')renderLock('forgot');
+  else if(k==='back')renderLock();
+  else if(k==='reset'){
+    var ans=normAns(document.getElementById('lk_ans').value),n1=document.getElementById('lk_new').value,n2=document.getElementById('lk_new2').value;
+    if(hashPw(ans,a.salt)!==a.ans){toast(t('الإجابة غير صحيحة'));return;}
+    if(n1.length<4){toast(t('كلمة المرور 4 أحرف أو أرقام على الأقل'));return;}
+    if(n1!==n2){toast(t('كلمتا المرور غير متطابقتين'));return;}
+    a.hash=hashPw(n1,a.salt);log({k:'pwReset'});save();locked=false;renderLock();render();toast(t('تم تعيين كلمة المرور الجديدة'));
+  }
+});
+document.addEventListener('keydown',function(e){if(e.key==='Enter'&&locked){var b=document.querySelector('#lock [data-lk="open"],#lock [data-lk="reset"]');if(b){e.preventDefault();b.click();}}});
+function pwFormHtml(needOld){
+  var a=S.auth||{};
+  return (needOld?'<label class="l">'+t('كلمة المرور الحالية')+'<input name="old" type="password" required autocomplete="current-password"></label>':'')+
+    '<label class="l">'+t('كلمة المرور الجديدة')+'<input name="pw" type="password" required minlength="4" autocomplete="new-password"></label><p class="s" style="margin:-6px 0 0">'+t('4 أحرف أو أرقام على الأقل.')+'</p>'+
+    '<label class="l">'+t('أعد كتابة كلمة المرور')+'<input name="pw2" type="password" required autocomplete="new-password"></label>'+
+    '<label class="l">'+t('سؤال الأمان')+'<select name="q">'+SECQ.map(function(q){return '<option value="'+esc(q)+'"'+(q===a.q?' selected':'')+'>'+esc(t(q))+'</option>';}).join('')+'</select></label><p class="s" style="margin:-6px 0 0">'+t('ستجيب عنه إن نسيت كلمة المرور.')+'</p>'+
+    '<label class="l">'+t('إجابتك')+'<input name="ans" required autocomplete="off"></label>';
+}
+function savePwFromForm(f){
+  var a=S.auth||{};
+  if(f.elements.old&&hashPw(val(f,'old'),a.salt)!==a.hash){toast(t('كلمة المرور الحالية غير صحيحة'));return false;}
+  var pw=f.elements.pw.value,pw2=f.elements.pw2.value;
+  if(pw.length<4){toast(t('كلمة المرور 4 أحرف أو أرقام على الأقل'));return false;}
+  if(pw!==pw2){toast(t('كلمتا المرور غير متطابقتين'));return false;}
+  var salt=uid()+uid();
+  S.auth={salt:salt,hash:hashPw(pw,salt),q:val(f,'q'),ans:hashPw(normAns(val(f,'ans')),salt)};
+  log({k:a.hash?'pwChange':'pwSet'});
+  toast(a.hash?t('تم تغيير كلمة المرور'):t('تم تعيين كلمة المرور'));
+}
 
 /* =================== TODAY =================== */
 function ring(done,total,size){
@@ -336,6 +419,9 @@ function histText(e){
     case 'medDel':return t('حذف الدواء {0}',n);
     case 'appt':return t('أضاف موعداً مع {0}',n);
     case 'profile':return t('حدّث الملف الطبي');
+    case 'pwSet':return t('عيّن كلمة مرور');
+    case 'pwChange':return t('غيّر كلمة المرور');
+    case 'pwReset':return t('أعاد تعيين كلمة المرور');
   }
   return '';
 }
@@ -480,9 +566,11 @@ function age(iso){if(!iso)return '';var b=new Date(iso+'T00:00'),n=new Date();va
 function vProfile(){
   var p=S.profile,h='<button class="btn sm link" data-act="closeSub" style="align-self:flex-start">'+chev(false)+'<span>'+t('رجوع')+'</span></button>';
   if(!p.name)return h+'<section class="card"><p class="empty">'+t('أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.')+'</p><button class="btn block" data-act="startWizard">'+t('إنشاء ملفي')+'</button></section>';
-  h+='<section class="card row"><span class="thumb lg">'+I.user+'</span>'+
+  h+='<section class="card row">'+avatarHtml(64)+
      '<div class="grow"><p class="t" style="font-size:19px">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender?t(p.gender):''].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
      '<button class="btn soft sm" data-act="editProfile">'+t('تعديل')+'</button></section>';
+  h+='<div class="grid2"><button class="btn soft sm" data-act="profPhoto">'+I.cam+'<span>'+(p.photo?t('تغيير الصورة'):t('إضافة صورة'))+'</span></button>'+
+     (p.photo?'<button class="btn soft sm" data-act="profPhotoRm" style="color:var(--danger)">'+t('إزالة الصورة')+'</button>':'<span></span>')+'</div>';
   var cl=condList(p),al=algList(p);
   h+='<section class="card"><dl class="kv"><dt>'+t('فصيلة الدم')+'</dt><dd>'+(p.blood?'<span dir="ltr">'+esc(p.blood)+'</span>':t('لا أعرف'))+'</dd>'+
      '<dt>'+t('الطول')+'</dt><dd>'+(p.height?esc(p.height)+' '+t('سم'):'—')+'</dd>'+
@@ -491,6 +579,11 @@ function vProfile(){
      '<dt>'+t('أمراض مزمنة')+'</dt><dd>'+esc(cl.length?cl.join(sep()):(p.condNone?t('لا يوجد'):'—'))+'</dd>'+
      '<dt>'+t('حساسية')+'</dt><dd style="color:'+(al.length?'var(--danger)':'inherit')+'">'+esc(al.length?al.join(sep()):(p.algStatus==='no'?t('لا يوجد'):(p.algStatus==='unk'?t('لا أعرف'):'—')))+'</dd></dl></section>';
   if(S.meds.length){h+='<h2 class="sec">'+t('الأدوية الحالية')+'</h2><section class="card list">';S.meds.slice().sort(function(a,b){return a.name<b.name?-1:1;}).forEach(function(m){h+='<div class="row">'+thumb(m)+'<div class="grow"><p class="t">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+' · '+esc(fmtTime(m.time))+'</p></div></div>';});h+='</section>';}
+  h+='<h2 class="sec">'+t('الحساب')+'</h2><section class="card list">'+
+     (hasPw()?'<button class="setrow" data-act="pwChange"><span class="ico">'+I.key+'</span><span class="grow">'+t('تغيير كلمة المرور')+'</span></button>'+
+              '<button class="setrow" data-act="pwReset"><span class="ico">'+I.key+'</span><span class="grow">'+t('إعادة تعيين كلمة المرور')+'</span></button>'+
+              '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>'
+            :'<button class="setrow" data-act="pwSet"><span class="ico">'+I.key+'</span><span class="grow"><span style="display:block">'+t('تعيين كلمة مرور')+'</span><span class="s" style="display:block">'+t('لحماية بياناتك عند فتح التطبيق')+'</span></span></button>')+'</section>';
   if(p.ecName||p.ecPhone){var ph=(p.ecPhone||'').replace(/[^\d+]/g,'');h+='<h2 class="sec">'+t('للطوارئ')+'</h2><section class="card row"><div class="grow"><p class="t">'+esc(p.ecName||t('جهة الاتصال'))+(p.ecRel?' · '+esc(t(p.ecRel)):'')+'</p><p class="s"><span dir="ltr">'+esc(p.ecPhone||'')+'</span></p></div>'+(ph?'<a class="btn sm" href="tel:'+esc(ph)+'">'+I.phone+'<span>'+t('اتصال')+'</span></a>':'')+'</section>';}
   return h;
 }
@@ -498,7 +591,12 @@ function vProfile(){
 /* =================== SETTINGS =================== */
 function vSettings(){
   var p=S.profile,st=S.settings,h='';
-  h+='<section class="card"><button class="setrow" data-act="openProfile"><span class="ico">'+I.user+'</span><span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
+  h+='<section class="card"><button class="setrow" data-act="openProfile">'+avatarHtml(44)+'<span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
+  h+='<h2 class="sec">'+t('الحساب')+'</h2><section class="card list">'+
+     (hasPw()?'<button class="setrow" data-act="pwChange"><span class="ico">'+I.key+'</span><span class="grow">'+t('تغيير كلمة المرور')+'</span></button>'+
+              '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>'
+            :'<button class="setrow" data-act="pwSet"><span class="ico">'+I.key+'</span><span class="grow"><span style="display:block">'+t('تعيين كلمة مرور')+'</span><span class="s" style="display:block">'+t('لحماية بياناتك عند فتح التطبيق')+'</span></span></button>'+
+              '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>')+'</section>';
   h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
   h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card"><p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
@@ -769,6 +867,29 @@ var ACT={
       function(f){var v=toLatinDigits(val(f,'value')).replace(/\\/g,'/'),ts=Date.now();S.vitals.push({id:uid(),type:val(f,'type'),value:v,note:val(f,'note'),ts:ts});log({ts:ts,k:'vital',type:val(f,'type'),v:v});vType=val(f,'type');if(tab!=='today'){tab='meds';medSeg='vitals';sub=null;}toast(t('تم حفظ القياس'));});
   },
   delVital:function(id){ask(t('حذف هذه القراءة؟'),function(){S.vitals=S.vitals.filter(function(v){return v.id!==id;});});},
+  profPhoto:function(){pickPhoto(function(u){S.profile.photo=u;log({k:'profile'});save();render();toast(t('تم حفظ الصورة'));});},
+  profPhotoRm:function(){delete S.profile.photo;save();render();},
+  pwSet:function(){openForm('<h3>'+t('تعيين كلمة مرور')+'</h3>'+pwFormHtml(false),savePwFromForm);},
+  pwChange:function(){openForm('<h3>'+t('تغيير كلمة المرور')+'</h3>'+pwFormHtml(true),savePwFromForm);},
+  pwReset:function(){
+    var a=S.auth;
+    openForm('<h3>'+t('إعادة تعيين كلمة المرور')+'</h3><p class="s" style="margin:0">'+t('أجب عن سؤال الأمان لتعيين كلمة مرور جديدة.')+'</p><p class="t">'+esc(t(a.q||''))+'</p>'+
+      '<label class="l">'+t('إجابتك')+'<input name="ans" required autocomplete="off"></label><label class="l">'+t('كلمة المرور الجديدة')+'<input name="pw" type="password" required autocomplete="new-password"></label><label class="l">'+t('أعد كتابة كلمة المرور')+'<input name="pw2" type="password" required autocomplete="new-password"></label>',
+      function(f){
+        if(hashPw(normAns(val(f,'ans')),a.salt)!==a.ans){toast(t('الإجابة غير صحيحة'));return false;}
+        var pw=f.elements.pw.value;if(pw.length<4){toast(t('كلمة المرور 4 أحرف أو أرقام على الأقل'));return false;}
+        if(pw!==f.elements.pw2.value){toast(t('كلمتا المرور غير متطابقتين'));return false;}
+        a.hash=hashPw(pw,a.salt);log({k:'pwReset'});toast(t('تم تعيين كلمة المرور الجديدة'));
+      });
+  },
+  logout:function(){
+    if(!hasPw()){
+      openForm('<h3>'+t('تسجيل الخروج')+'</h3><p class="s" style="margin:0;line-height:1.7">'+t('لتسجيل الخروج يجب أن تكون لديك كلمة مرور، حتى لا يفتح أحد التطبيق بعدك. عيّن كلمة مرور الآن:')+'</p>'+pwFormHtml(false),
+        function(f){if(savePwFromForm(f)===false)return false;setTimeout(lockNow,50);});
+      return;
+    }
+    ask(t('تسجيل الخروج من التطبيق؟ ستحتاج كلمة المرور للدخول مرة أخرى.'),function(){setTimeout(lockNow,50);},t('تسجيل الخروج'));
+  },
   openProfile:function(){sub='profile';render();window.scrollTo(0,0);},
   closeSub:function(){sub=null;render();},
   editProfile:function(){startWizard(true);},
@@ -820,6 +941,7 @@ setInterval(checkReminders,20000);
 
 applyLang();
 render();
+if(hasPw()){locked=true;renderLock();}
 checkReminders();
 if(!S.profile.name&&!S.profile.done)startWizard(false);
 save();
