@@ -8,15 +8,18 @@ public class ActionReceiver extends BroadcastReceiver {
     static final String TAKE = "com.mohamed.health.TAKE";
     static final String SNOOZE = "com.mohamed.health.SNOOZE";
     static final String SKIP = "com.mohamed.health.SKIP";
+    static final String CLOSED = "com.mohamed.health.CLOSED";
 
     @Override
     public void onReceive(Context c, Intent in) {
-        String slotId = in.getStringExtra("slot");
-        String ids = in.getStringExtra("ids");
+        handle(c, in.getAction(), in.getStringExtra("slot"), in.getStringExtra("ids"));
+    }
+
+    static void handle(Context c, String a, String slotId, String ids) {
+        if (CLOSED.equals(a)) { Reminders.restoreAlarmVolume(c); return; }
         if (slotId == null || ids == null || ids.isEmpty()) return;
         String[] arr = ids.split(",");
         Reminders.dismiss(c, slotId);
-        String a = in.getAction();
         if (TAKE.equals(a)) {
             Reminders.cancelSnooze(c, slotId);
             Reminders.addDone(c, arr);

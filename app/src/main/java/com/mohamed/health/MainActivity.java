@@ -141,6 +141,56 @@ public class MainActivity extends Activity {
         public void setSnoozeMinutes(int min) { Reminders.prefs(ctx).edit().putInt("snoozeMin", Math.max(1, Math.min(120, min))).apply(); }
 
         @JavascriptInterface
+        public void setAlarmMode(boolean on) { Reminders.prefs(ctx).edit().putBoolean("alarmMode", on).apply(); }
+
+        /** "ok", or what still needs the user's permission: "fullscreen", "exact". */
+        @JavascriptInterface
+        public String alarmReady() {
+            if (Build.VERSION.SDK_INT >= 34) {
+                android.app.NotificationManager nm = ctx.getSystemService(android.app.NotificationManager.class);
+                if (nm != null && !nm.canUseFullScreenIntent()) return "fullscreen";
+            }
+            if (!Reminders.canExact(ctx)) return "exact";
+            return "ok";
+        }
+
+        @JavascriptInterface
+        public void openAlarmSettings(String which) {
+            act.runOnUiThread(() -> {
+                Intent i;
+                if ("fullscreen".equals(which) && Build.VERSION.SDK_INT >= 34) {
+                    i = new Intent(android.provider.Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT, Uri.parse("package:" + ctx.getPackageName()));
+                } else if ("exact".equals(which) && Build.VERSION.SDK_INT >= 31) {
+                    i = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, Uri.parse("package:" + ctx.getPackageName()));
+                } else {
+                    i = new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    i.putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, ctx.getPackageName());
+                }
+                try { act.startActivity(i); } catch (Exception e) {
+                    try {
+                        Intent d = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + ctx.getPackageName()));
+                        act.startActivity(d);
+                    } catch (Exception ignored) { }
+                }
+            });
+        }
+
+        /** Rings the alarm in 10 seconds so the user can hear and see it. */
+        @JavascriptInterface
+        public void testAlarm(String json) {
+            try {
+                org.json.JSONObject s = new org.json.JSONObject(json);
+                String id = s.optString("id", "slot-test");
+                org.json.JSONArray a = new org.json.JSONArray(Reminders.prefs(ctx).getString("slots", "[]"));
+                org.json.JSONArray keep = new org.json.JSONArray();
+                for (int k = 0; k < a.length(); k++) if (!id.equals(a.getJSONObject(k).optString("id"))) keep.put(a.getJSONObject(k));
+                keep.put(s);
+                Reminders.prefs(ctx).edit().putString("slots", keep.toString()).apply();
+                Reminders.snooze(ctx, id, System.currentTimeMillis() + 10_000L, null);
+            } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface
         public void setDone(String day, String idsJson) { Reminders.setDone(ctx, day, idsJson); }
 
         @JavascriptInterface

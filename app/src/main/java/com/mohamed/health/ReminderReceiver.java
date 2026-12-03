@@ -79,12 +79,15 @@ public class ReminderReceiver extends BroadcastReceiver {
         PendingIntent tap = PendingIntent.getActivity(c, 0, open,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        Notification.Builder b = new Notification.Builder(c, Reminders.CHANNEL)
+        boolean alarm = Reminders.alarmMode(c);
+        if (alarm) Reminders.ensureAlarmChannel(c);
+        Notification.Builder b = new Notification.Builder(c, alarm ? Reminders.ALARM_CHANNEL : Reminders.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
                 .setColor(0xFF0F5E59)
                 .setContentTitle(title)
                 .setContentText(text)
-                .setCategory(Notification.CATEGORY_REMINDER)
+                .setCategory(alarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
+                .setVisibility(Notification.VISIBILITY_PUBLIC)
                 .setAutoCancel(true)
                 .setContentIntent(tap)
                 .addAction(new Notification.Action.Builder(null, Reminders.tr(c, "أخذته", "Pris", "Taken"), act(c, ActionReceiver.TAKE, slotId, ids.toString())).build())
@@ -100,13 +103,31 @@ public class ReminderReceiver extends BroadcastReceiver {
         } else {
             b.setStyle(new Notification.BigTextStyle().bigText(big.toString()));
         }
+        if (alarm) {
+            Intent full = new Intent(c, AlarmActivity.class);
+            full.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_USER_ACTION);
+            full.putExtra("slot", slotId);
+            full.putExtra("ids", ids.toString());
+            full.putExtra("snooze", isSnooze);
+            PendingIntent fullPi = PendingIntent.getActivity(c, (slotId + "#full").hashCode(), full,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+            b.setFullScreenIntent(fullPi, true);
+            b.setContentIntent(fullPi);
+            b.setTimeoutAfter(5 * 60_000L);
+            b.setDeleteIntent(act(c, ActionReceiver.CLOSED, slotId, ""));
+            Reminders.raiseAlarmVolume(c);
+        }
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) {
-            try { nm.notify(slotId.hashCode(), b.build()); } catch (SecurityException ignored) { }
+            try {
+                Notification n = b.build();
+                if (alarm) n.flags |= Notification.FLAG_INSISTENT;
+                nm.notify(slotId.hashCode(), n);
+            } catch (SecurityException ignored) { }
         }
     }
 
-    private static PendingIntent act(Context c, String action, String slotId, String ids) {
+    static PendingIntent act(Context c, String action, String slotId, String ids) {
         Intent i = new Intent(c, ActionReceiver.class);
         i.setAction(action);
         i.putExtra("slot", slotId);

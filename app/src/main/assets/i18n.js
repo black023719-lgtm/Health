@@ -168,6 +168,18 @@ var D={
 'غيّر كلمة المرور':['Mot de passe modifié','Changed password'],
 'أعاد تعيين كلمة المرور':['Mot de passe réinitialisé','Reset password'],
 'تعديل القراءة':['Modifier la mesure','Edit reading'],'حذف هذه القراءة':['Supprimer cette mesure','Delete this reading'],
+'شكل التنبيه':['Type de rappel','Reminder style'],
+'منبّه':['Alarme','Alarm'],
+'إشعار عادي':['Notification','Notification'],
+'يظهر على كامل الشاشة حتى والهاتف مقفل، بصوت منبّه مرتفع يستمر حتى تضغط أخذته أو تأجيل أو إيقاف.':['S’affiche en plein écran même téléphone verrouillé, avec une sonnerie forte qui continue jusqu’à ce que vous appuyiez sur Pris, Reporter ou Arrêter.','Shows full screen even when the phone is locked, with a loud alarm sound that keeps ringing until you press Taken, Snooze or Stop.'],
+'إشعار عادي في أعلى الشاشة بصوت الإشعارات.':['Notification normale en haut de l’écran, avec le son des notifications.','A normal notification at the top of the screen, with the notification sound.'],
+'هاتفك يحتاج إذنك لعرض المنبّه على كامل الشاشة.':['Votre téléphone demande votre accord pour afficher l’alarme en plein écran.','Your phone needs your permission to show the alarm full screen.'],
+'هاتفك يحتاج إذنك ليرنّ المنبّه في الدقيقة نفسها دون تأخير.':['Votre téléphone demande votre accord pour sonner à la minute exacte.','Your phone needs your permission to ring at the exact minute.'],
+'اسمح الآن':['Autoriser','Allow now'],
+'جرّب المنبّه (يرنّ بعد 10 ثوانٍ)':['Tester l’alarme (sonne dans 10 s)','Test the alarm (rings in 10 s)'],
+'تجربة المنبّه':['Test de l’alarme','Alarm test'],
+'هذا تنبيه تجريبي':['Ceci est un test','This is a test'],
+'سيرنّ المنبّه بعد 10 ثوانٍ، يمكنك قفل الهاتف':['L’alarme sonnera dans 10 s, vous pouvez verrouiller le téléphone','The alarm will ring in 10 s, you can lock the phone'],
 'tab_today':['Jour','Today'],'tab_meds':['Traitement','Medicines'],'tab_appts':['RDV','Visits'],'tab_history':['Historique','History'],'tab_report':['Rapport','Report'],'tab_settings':['Réglages','Settings']
 };
 var HLANG='ar';

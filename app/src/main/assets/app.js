@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='1.6';
+var KEY='health-app-v1',mem=null,VERSION='1.7';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -15,6 +15,7 @@ function load(){
   if(!d.settings.lang)d.settings.lang='ar';
   if(!d.settings.theme)d.settings.theme='light';
   if(!d.settings.snooze)d.settings.snooze=10;
+  if(d.settings.alarm==null)d.settings.alarm=true;
   var auto={'من الملف الشخصي':1,'depuis le profil':1,'from profile':1},gone={};
   d.vitals=d.vitals.filter(function(v){if(v.type==='weight'&&auto[v.note]){gone[v.ts]=1;return false;}return true;});
   d.hist=d.hist.filter(function(e){return !(e.k==='vital'&&e.type==='weight'&&gone[e.ts]);});
@@ -65,6 +66,7 @@ function syncNative(){
     if(!nativeOk('syncMeds'))return;
     if(nativeOk('setLang'))window.Android.setLang(lang);
     if(nativeOk('setSnoozeMinutes'))window.Android.setSnoozeMinutes(+S.settings.snooze||10);
+    if(nativeOk('setAlarmMode'))window.Android.setAlarmMode(!!S.settings.alarm);
     var out=slots().map(function(s){
       return {id:'slot-'+s.time,time:s.time,label:fmtTime(s.time),meds:s.meds.map(function(m){return {id:m.id,name:m.name,dose:doseText(m),photo:m.photo||''};})};
     });
@@ -599,7 +601,15 @@ function vSettings(){
               '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>')+'</section>';
   h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
-  h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card"><p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
+  h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card">';
+  if(window.Android){
+    h+='<p class="t" style="margin-bottom:10px">'+t('شكل التنبيه')+'</p><div class="seg" role="group"><button data-alarm="1" aria-pressed="'+(!!st.alarm)+'">'+t('منبّه')+'</button><button data-alarm="0" aria-pressed="'+(!st.alarm)+'">'+t('إشعار عادي')+'</button></div>'+
+       '<p class="s" style="margin:8px 0 0;line-height:1.7">'+(st.alarm?t('يظهر على كامل الشاشة حتى والهاتف مقفل، بصوت منبّه مرتفع يستمر حتى تضغط أخذته أو تأجيل أو إيقاف.'):t('إشعار عادي في أعلى الشاشة بصوت الإشعارات.'))+'</p>';
+    var ready='ok';try{if(nativeOk('alarmReady'))ready=window.Android.alarmReady();}catch(e){}
+    if(st.alarm&&ready!=='ok')h+='<div style="margin-top:10px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7">'+(ready==='fullscreen'?t('هاتفك يحتاج إذنك لعرض المنبّه على كامل الشاشة.'):t('هاتفك يحتاج إذنك ليرنّ المنبّه في الدقيقة نفسها دون تأخير.'))+'<button class="btn sm block" style="margin-top:8px" data-act="alarmPerm" data-id="'+ready+'">'+t('اسمح الآن')+'</button></div>';
+    h+='<button class="btn soft block" style="margin-top:12px" data-act="testAlarm">'+I.clock+'<span>'+t('جرّب المنبّه (يرنّ بعد 10 ثوانٍ)')+'</span></button><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">';
+  }
+  h+='<p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('البيانات')+'</h2><section class="card list">'+
      '<button class="setrow" data-act="backup"><span class="ico">'+I.db+'</span><span class="grow">'+t('نسخ احتياطي لبياناتك')+'</span></button>'+
      '<button class="setrow" data-act="restore"><span class="ico">'+I.hist+'</span><span class="grow">'+t('استعادة نسخة احتياطية')+'</span></button>'+
@@ -708,12 +718,13 @@ function doseAction(kind,ids,min,at,day,until){
   if(!fromNative){var msg={take:t('تم تأكيد أخذ الدواء'),skip:t('أوقفت التنبيه لهذه الجرعة'),snooze:t('سأذكّرك بعد {0} دقيقة',min||10),unsnooze:t('أوقفت التأجيل'),undo:t('تم التراجع')}[kind];if(msg)toast(msg);}
 }
 window.onNativeEvents=function(){
+  if(tab==='settings'&&!sub)setTimeout(render,300);
   try{
     if(!nativeOk('pullEvents'))return;
     var ev=JSON.parse(window.Android.pullEvents()||'[]');
     if(!ev.length){render();return;}
     fromNative=true;
-    ev.forEach(function(e){doseAction(e.a,e.ids||[],null,e.at,e.day,e.until);});
+    ev.forEach(function(e){var ids=(e.ids||[]).filter(function(x){return String(x).indexOf('test-')!==0;});if(ids.length)doseAction(e.a,ids,null,e.at,e.day,e.until);});
     fromNative=false;render();
   }catch(e){fromNative=false;}
 };
@@ -898,6 +909,13 @@ var ACT={
     }
     ask(t('تسجيل الخروج من التطبيق؟ ستحتاج كلمة المرور للدخول مرة أخرى.'),function(){setTimeout(lockNow,50);},t('تسجيل الخروج'));
   },
+  alarmPerm:function(which){try{window.Android.openAlarmSettings(which);}catch(e){}},
+  testAlarm:function(){
+    if(!nativeOk('testAlarm'))return;
+    var m=S.meds[0];
+    var slot={id:'slot-test',time:'',label:fmtClock(Date.now()+10000),meds:[{id:'test-'+Date.now(),name:m?m.name:t('تجربة المنبّه'),dose:m?doseText(m):t('هذا تنبيه تجريبي'),photo:m&&m.photo||''}]};
+    try{window.Android.testAlarm(JSON.stringify(slot));toast(t('سيرنّ المنبّه بعد 10 ثوانٍ، يمكنك قفل الهاتف'));}catch(e){}
+  },
   openProfile:function(){sub='profile';render();window.scrollTo(0,0);},
   closeSub:function(){sub=null;render();},
   editProfile:function(){startWizard(true);},
@@ -919,7 +937,7 @@ function copyText(s,ok){
 
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-w]'))return;
-  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-hf],[data-lang],[data-theme-set],[data-snz]');
+  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-hf],[data-lang],[data-theme-set],[data-snz],[data-alarm]');
   if(!b)return;
   if(b.dataset.tab)return go(b.dataset.tab);
   if(b.dataset.go)return go(b.dataset.go);
@@ -930,6 +948,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.lang){S.settings.lang=b.dataset.lang;applyLang();save();return render();}
   if(b.dataset.themeSet){S.settings.theme=b.dataset.themeSet;applyLang();save();return render();}
   if(b.dataset.snz){S.settings.snooze=+b.dataset.snz;save();return render();}
+  if(b.dataset.alarm){S.settings.alarm=b.dataset.alarm==='1';save();return render();}
   var f=ACT[b.dataset.act];if(f){e.preventDefault();f(b.dataset.id,b);}
 });
 

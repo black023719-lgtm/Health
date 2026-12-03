@@ -7,6 +7,11 @@ import android.app.PendingIntent;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
+import android.media.RingtoneManager;
+import android.net.Uri;
+import android.os.Build;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -20,6 +25,77 @@ import java.util.Set;
 
 final class Reminders {
     static final String CHANNEL = "meds2";
+    static final String ALARM_CHANNEL = "meds_alarm1";
+
+    static boolean alarmMode(Context c) { return prefs(c).getBoolean("alarmMode", true); }
+
+    static Uri alarmSound() {
+        Uri u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+        if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        if (u == null) u = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+        return u;
+    }
+
+    /** Alarm channel: plays the alarm sound on the alarm volume, loud even when the ringer is low. */
+    static void ensureAlarmChannel(Context c) {
+        NotificationManager nm = c.getSystemService(NotificationManager.class);
+        if (nm == null || nm.getNotificationChannel(ALARM_CHANNEL) != null) return;
+        NotificationChannel ch = new NotificationChannel(ALARM_CHANNEL, tr(c, "منبّه الدواء", "Alarme de médicament", "Medicine alarm"), NotificationManager.IMPORTANCE_HIGH);
+        ch.setSound(alarmSound(), new AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build());
+        ch.enableVibration(true);
+        ch.setVibrationPattern(new long[]{0, 800, 400, 800, 400, 800});
+        ch.setBypassDnd(true);
+        ch.setLockscreenVisibility(android.app.Notification.VISIBILITY_PUBLIC);
+        nm.createNotificationChannel(ch);
+    }
+
+    /** Raise the alarm volume to at least 85% for the reminder and remember the old level. */
+    static void raiseAlarmVolume(Context c) {
+        try {
+            AudioManager am = c.getSystemService(AudioManager.class);
+            if (am == null) return;
+            int max = am.getStreamMaxVolume(AudioManager.STREAM_ALARM);
+            int cur = am.getStreamVolume(AudioManager.STREAM_ALARM);
+            int want = (int) Math.ceil(max * 0.85);
+            if (cur < want) {
+                if (!prefs(c).contains("prevAlarmVol")) prefs(c).edit().putInt("prevAlarmVol", cur).apply();
+                am.setStreamVolume(AudioManager.STREAM_ALARM, want, 0);
+            }
+        } catch (Exception ignored) { }
+    }
+
+    static void restoreAlarmVolume(Context c) {
+        try {
+            if (!prefs(c).contains("prevAlarmVol")) return;
+            int prev = prefs(c).getInt("prevAlarmVol", -1);
+            prefs(c).edit().remove("prevAlarmVol").apply();
+            AudioManager am = c.getSystemService(AudioManager.class);
+            if (am != null && prev >= 0) am.setStreamVolume(AudioManager.STREAM_ALARM, prev, 0);
+        } catch (Exception ignored) { }
+    }
+
+    static boolean canExact(Context c) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return false;
+        return Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms();
+    }
+
+    /** Exact, Doze-proof scheduling like a clock alarm; falls back to inexact if not allowed. */
+    static void setAt(Context c, long when, PendingIntent pi) {
+        AlarmManager am = c.getSystemService(AlarmManager.class);
+        if (am == null) return;
+        try {
+            if (canExact(c)) {
+                Intent show = new Intent(c, MainActivity.class);
+                PendingIntent sp = PendingIntent.getActivity(c, 1, show, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                am.setAlarmClock(new AlarmManager.AlarmClockInfo(when, sp), pi);
+                return;
+            }
+        } catch (SecurityException ignored) { }
+        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, when, pi);
+    }
     static final String PREFS = "health";
     static int snoozeMin(Context c) { return prefs(c).getInt("snoozeMin", 10); }
 
@@ -157,13 +233,11 @@ final class Reminders {
         cal.set(Calendar.SECOND, 0);
         cal.set(Calendar.MILLISECOND, 0);
         if (cal.getTimeInMillis() <= System.currentTimeMillis() + 1000) cal.add(Calendar.DAY_OF_MONTH, 1);
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, cal.getTimeInMillis(), dailyPi(c, slotId));
+        setAt(c, cal.getTimeInMillis(), dailyPi(c, slotId));
     }
 
     static void snooze(Context c, String slotId, long until, String idsCsv) {
-        AlarmManager am = c.getSystemService(AlarmManager.class);
-        if (am == null) return;
-        am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, until, snoozePi(c, slotId, idsCsv));
+        setAt(c, until, snoozePi(c, slotId, idsCsv));
     }
 
     static void cancelSnooze(Context c, String slotId) {
@@ -174,6 +248,7 @@ final class Reminders {
     static void dismiss(Context c, String slotId) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm != null) nm.cancel(slotId.hashCode());
+        restoreAlarmVolume(c);
     }
 
     private Reminders() { }
