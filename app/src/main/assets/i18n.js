@@ -1,6 +1,13 @@
 /* Health app translations. Keys are the Arabic text; values are [French, English]. */
 var LANGS={ar:{name:'العربية',dir:'rtl',loc:'ar-u-nu-latn'},fr:{name:'Français',dir:'ltr',loc:'fr-FR'},en:{name:'English',dir:'ltr',loc:'en-GB'}};
 var D={
+"حجم الكتابة":["Taille du texte", "Text size"],
+"صغير":["Petit", "Small"],
+"عادي":["Normal", "Normal"],
+"كبير":["Grand", "Large"],
+"كبير جداً":["Très grand", "Extra large"],
+"يكبّر أو يصغّر الكتابة في كل التطبيق.":["Agrandit ou réduit le texte dans toute l'application.", "Makes text larger or smaller across the app."],
+
 "اختر يوماً لعرض تقريره":["Choisissez un jour pour voir son rapport", "Pick a day to see its report"],
 "تفاصيل اليوم":["Détails du jour", "Day details"],
 "لا توجد جرعات أو قياسات في هذا اليوم":["Aucune dose ni mesure ce jour-là", "No doses or readings on this day"],

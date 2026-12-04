@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.4';
+var KEY='health-app-v1',mem=null,VERSION='2.5';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -318,7 +318,7 @@ function vToday(){
   if(pf.name||pf.photo){
     var pinfo=[age(pf.birth),pf.blood?'\u2066'+pf.blood+'\u2069':'',condList(pf).slice(0,2).join(sep())].filter(Boolean).map(esc).join(' · ');
     h+='<section class="card pcard"><button type="button" class="pav" data-act="profPhoto" aria-label="'+t(pf.photo?'تغيير صورة المريض':'إضافة صورة المريض')+'">'+avatarHtml(58)+(pf.photo?'':'<span class="pcam">'+I.cam+'</span>')+'</button>'+
-       '<button type="button" class="pinfo" data-act="openProfile"><span class="t" style="display:block;font-size:17px">'+esc(pf.name||t('ملفي'))+'</span><span class="s" style="display:block">'+(pinfo||t('الملف الشخصي'))+'</span></button>'+
+       '<button type="button" class="pinfo" data-act="openProfile"><span class="t" style="display:block;font-size:calc(17px*var(--fs,1))">'+esc(pf.name||t('ملفي'))+'</span><span class="s" style="display:block">'+(pinfo||t('الملف الشخصي'))+'</span></button>'+
        '<button type="button" class="icon-btn" data-act="openProfile" aria-label="'+t('الملف الشخصي')+'">'+chev(true)+'</button></section>';
   }
   if(!S.meds.length){
@@ -327,7 +327,7 @@ function vToday(){
   }else{
     var msg=(total&&c.taken===total)?t('أحسنت، أخذت كل جرعات اليوم'):(c.due?t('حان وقت جرعة لم تُسجَّل بعد'):(c.missed?t('لديك {0} جرعة فاتت ولم تُسجَّل',c.missed):(c.snoozed?t('لديك جرعة مؤجلة'):t('متبقٍ {0} جرعة اليوم',total-c.taken-c.skipped))));
     h+='<section class="hero" style="display:flex;align-items:center;gap:16px">'+ring(c.taken,total)+
-       '<div class="grow"><p class="k">'+t('ملخص اليوم')+'</p><h2 style="font-size:18px;line-height:1.5">'+esc(msg)+'</h2>'+
+       '<div class="grow"><p class="k">'+t('ملخص اليوم')+'</p><h2 style="font-size:calc(18px*var(--fs,1));line-height:1.5">'+esc(msg)+'</h2>'+
        '<div class="hstats"><span><b>'+c.taken+'</b>'+t('أُخذت')+'</span><span><b>'+(c.upcoming+c.snoozed+c.due)+'</b>'+t('متبقية')+'</span><span><b>'+(c.missed+c.skipped)+'</b>'+t('فاتت أو أُوقفت')+'</span></div></div></section>';
   }
   if(S.meds.length){
@@ -345,16 +345,16 @@ function vToday(){
   if(next){
     var late=!next.snoozed&&next.time<=nowHM();
     h+='<section class="card"><div class="slot-h"><p class="t">'+(next.snoozed?t('جرعة مؤجلة'):(late?t('جرعة متأخرة'):t('الجرعة القادمة')))+'</p><span class="pill'+(late?' warnp':'')+'">'+esc(next.snoozed?t('مؤجلة حتى {0}',fmtClock(next.until)):fmtTime(next.time))+'</span></div><div class="list">';
-    next.meds.forEach(function(m){h+='<div class="row">'+thumb(m,true)+'<div class="grow"><p class="t" style="font-size:17px">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p></div></div>';});
+    next.meds.forEach(function(m){h+='<div class="row">'+thumb(m,true)+'<div class="grow"><p class="t" style="font-size:calc(17px*var(--fs,1))">'+esc(m.name)+'</p><p class="s">'+esc(doseText(m))+'</p></div></div>';});
     var ids=next.meds.map(function(m){return m.id;}).join(',');
     h+='</div><div class="acts"><button class="btn" data-act="doTake" data-id="'+ids+'">'+I.check+'<span>'+(next.meds.length>1?t('أخذتها كلها'):t('أخذته'))+'</span></button>'+
        (next.snoozed?'<button class="btn soft" data-act="doUnsnooze" data-id="'+ids+'">'+t('إلغاء التأجيل')+'</button>':'<button class="btn soft" data-act="snoozeMenu" data-id="'+ids+'">'+I.clock+'<span>'+t('تأجيل')+'</span></button>')+
        '<button class="btn soft" data-act="doSkip" data-id="'+ids+'" style="color:var(--danger)">'+t('إيقاف')+'</button></div></section>';
   }
   if(S.meds.length){
-    h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('أدوية اليوم')+'</h2><button class="btn sm link" data-go="meds">'+t('عرض الكل')+'</button></div><section class="card list">';
-    day.forEach(function(x){h+='<div class="row">'+thumb(x.m)+'<div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</p></div>'+statusPill(x)+'</div>';});
-    h+='</section>';
+    h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('أدوية اليوم')+'</h2><button class="btn sm link" data-go="meds">'+t('عرض الكل')+'</button></div><div class="mgrid2">';
+    day.forEach(function(x){h+='<button type="button" class="mcard" data-act="doseMenu" data-id="'+x.m.id+'">'+thumb(x.m)+'<span class="t" style="display:block">'+esc(x.m.name)+'</span><span class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+'</span>'+statusPill(x)+'</button>';});
+    h+='</div>';
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
   var VI={bp:['heart','rose'],sugar:['drops','yellow'],weight:['scale','teal'],temp:['thermo','blue']};
@@ -503,7 +503,7 @@ function vHistory(){
       h+='</div>';
     }
     if(ev.length){
-      h+='<p class="t" style="margin-top:10px;font-size:14px;color:var(--muted)">'+t('ما حدث بالترتيب')+'</p><ul class="tl">';
+      h+='<p class="t" style="margin-top:10px;font-size:calc(14px*var(--fs,1));color:var(--muted)">'+t('ما حدث بالترتيب')+'</p><ul class="tl">';
       ev.forEach(function(e){h+='<li><span class="dot '+histDot(e.k)+'"></span><time>'+esc(fmtClock(e.ts))+'</time><span>'+esc(histText(e))+'</span></li>';});
       h+='</ul>';
     }
@@ -624,7 +624,7 @@ function vProfile(){
   var p=S.profile,h='<button class="btn sm link" data-act="closeSub" style="align-self:flex-start">'+chev(false)+'<span>'+t('رجوع')+'</span></button>';
   if(!p.name)return h+'<section class="card"><p class="empty">'+t('أنشئ ملفك الطبي: معلوماتك الأساسية وأمراضك المزمنة والحساسية، لتكون في يدك عند أي زيارة أو طارئ.')+'</p><button class="btn block" data-act="startWizard">'+t('إنشاء ملفي')+'</button></section>';
   h+='<section class="card row">'+avatarHtml(64)+
-     '<div class="grow"><p class="t" style="font-size:19px">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender?t(p.gender):''].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
+     '<div class="grow"><p class="t" style="font-size:calc(19px*var(--fs,1))">'+esc(p.name)+'</p><p class="s">'+[age(p.birth),p.gender?t(p.gender):''].filter(Boolean).map(esc).join(' · ')+'</p></div>'+
      '<button class="btn soft sm" data-act="editProfile">'+t('تعديل')+'</button></section>';
   h+='<div class="grid2"><button class="btn soft sm" data-act="profPhoto">'+I.cam+'<span>'+(p.photo?t('تغيير الصورة'):t('إضافة صورة'))+'</span></button>'+
      (p.photo?'<button class="btn soft sm" data-act="profPhotoRm" style="color:var(--danger)">'+t('إزالة الصورة')+'</button>':'<span></span>')+'</div>';
@@ -657,12 +657,16 @@ function vSettings(){
               '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>')+'</section>';
   h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
+  var cfs=st.fs||1;
+  h+='<h2 class="sec">'+t('حجم الكتابة')+'</h2><section class="card"><div class="fsrow" role="group" aria-label="'+t('حجم الكتابة')+'">'+
+     [[0.9,'صغير',13],[1,'عادي',16],[1.15,'كبير',19],[1.3,'كبير جداً',22]].map(function(o){return '<button type="button" data-fs="'+o[0]+'" aria-pressed="'+(cfs===o[0])+'"><span style="font-size:'+o[2]+'px;line-height:1">'+(lang==='ar'?'أ':'A')+'</span><small>'+t(o[1])+'</small></button>';}).join('')+
+     '</div><p class="s" style="margin-top:10px">'+t('يكبّر أو يصغّر الكتابة في كل التطبيق.')+'</p></section>';
   h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card">';
   if(window.Android){
     h+='<p class="t" style="margin-bottom:10px">'+t('شكل التنبيه')+'</p><div class="seg" role="group"><button data-alarm="1" aria-pressed="'+(!!st.alarm)+'">'+t('منبّه')+'</button><button data-alarm="0" aria-pressed="'+(!st.alarm)+'">'+t('إشعار عادي')+'</button></div>'+
        '<p class="s" style="margin:8px 0 0;line-height:1.7">'+(st.alarm?t('يظهر على كامل الشاشة حتى والهاتف مقفل، بصوت منبّه مرتفع يستمر حتى تضغط أخذته أو تأجيل أو إيقاف.'):t('إشعار عادي في أعلى الشاشة بصوت الإشعارات.'))+'</p>';
     var ready='ok';try{if(nativeOk('alarmReady'))ready=window.Android.alarmReady();}catch(e){}
-    if(st.alarm&&ready!=='ok')h+='<div style="margin-top:10px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:14px;line-height:1.7">'+(ready==='fullscreen'?t('هاتفك يحتاج إذنك لعرض المنبّه على كامل الشاشة.'):t('هاتفك يحتاج إذنك ليرنّ المنبّه في الدقيقة نفسها دون تأخير.'))+'<button class="btn sm block" style="margin-top:8px" data-act="alarmPerm" data-id="'+ready+'">'+t('اسمح الآن')+'</button></div>';
+    if(st.alarm&&ready!=='ok')h+='<div style="margin-top:10px;background:var(--warn-bg);color:var(--warn);border-radius:12px;padding:10px 12px;font-size:calc(14px*var(--fs,1));line-height:1.7">'+(ready==='fullscreen'?t('هاتفك يحتاج إذنك لعرض المنبّه على كامل الشاشة.'):t('هاتفك يحتاج إذنك ليرنّ المنبّه في الدقيقة نفسها دون تأخير.'))+'<button class="btn sm block" style="margin-top:8px" data-act="alarmPerm" data-id="'+ready+'">'+t('اسمح الآن')+'</button></div>';
     h+='<button class="btn soft block" style="margin-top:12px" data-act="testAlarm">'+I.clock+'<span>'+t('جرّب المنبّه (يرنّ بعد 10 ثوانٍ)')+'</span></button><hr style="border:0;border-top:1px solid var(--line);margin:14px 0">';
   }
   h+='<p class="t" style="margin-bottom:10px">'+t('مدة التأجيل من التنبيه')+'</p><div class="chips">'+[5,10,15,30].map(function(n){return '<button class="chip" data-snz="'+n+'" aria-pressed="'+(+st.snooze===n)+'">'+t('{0} دقيقة',n)+'</button>';}).join('')+'</div></section>';
@@ -681,6 +685,7 @@ function applyLang(){
   lang=S.settings.lang&&LANGS[S.settings.lang]?S.settings.lang:'ar';HLANG=lang;
   var de=document.documentElement;de.lang=lang;de.dir=LANGS[lang].dir;
   de.setAttribute('data-theme',S.settings.theme==='dark'?'dark':'light');
+  de.style.setProperty('--fs',String(S.settings.fs||1));
   document.getElementById('tabsIn').innerHTML=TABS.map(function(x){return '<button data-tab="'+x[0]+'" aria-label="'+t(x[1])+'">'+x[2]+'<span aria-hidden="true">'+t('tab_'+x[0])+'</span></button>';}).join('');
   document.getElementById('tabs').setAttribute('aria-label',t('القائمة الرئيسية'));
 }
@@ -817,30 +822,30 @@ function wizBody(){
   if(st==='name'){
     h+='<div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button type="button" data-w="lang" data-v="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div>';
     h+='<h2>'+t('أهلاً بك في Health')+'</h2><p class="lead">'+t('سنسألك بعض الأسئلة القصيرة عن صحتك، لنجهّز ملفك الطبي ونساعدك في متابعة أدويتك وقياساتك. معلوماتك تبقى على جهازك.')+'</p>'+
-       '<div class="q"><label class="l" style="font-size:16px">'+t('ما اسمك؟')+'<input id="w_name" autocomplete="name" placeholder="'+t('اكتب اسمك')+'" value="'+esc(d.name||'')+'"></label></div>';
+       '<div class="q"><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('ما اسمك؟')+'<input id="w_name" autocomplete="name" placeholder="'+t('اكتب اسمك')+'" value="'+esc(d.name||'')+'"></label></div>';
   }else if(st==='basic'){
     h+='<h2>'+t('معلومات أساسية')+'</h2><div class="q"><p>'+t('هل أنت ذكر أم أنثى؟')+'</p><div class="opts">'+GENDERS.map(function(g){return opt('gender',g,t(g),d.gender===g);}).join('')+'</div></div>'+
-       '<div class="q"><label class="l" style="font-size:16px">'+t('ما تاريخ ميلادك؟')+'<input id="w_birth" type="date" value="'+esc(d.birth||'')+'"></label><p class="hint">'+t('نستخدمه لحساب عمرك فقط.')+'</p></div>';
+       '<div class="q"><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('ما تاريخ ميلادك؟')+'<input id="w_birth" type="date" value="'+esc(d.birth||'')+'"></label><p class="hint">'+t('نستخدمه لحساب عمرك فقط.')+'</p></div>';
   }else if(st==='cond'){
     h+='<h2>'+t('هل لديك أمراض مزمنة؟')+'</h2><p class="lead">'+t('اختر كل ما ينطبق عليك. المرض المزمن هو الذي يستمر طويلاً ويحتاج متابعة أو دواءً دائماً.')+'</p>'+
        '<div class="q"><div class="opts">'+opt('condNone','1',t('لا، ليس لدي أي مرض مزمن'),d.condNone)+'</div></div>'+
        '<div class="q"><p>'+t('أو اختر من القائمة:')+'</p><div class="opts">'+COND.map(function(c){return opt('cond',c[0],t(c[1]),d.cond.indexOf(c[0])>=0);}).join('')+'</div></div>';
     if(d.cond.indexOf('diabetes')>=0)h+='<div class="q"><p>'+t('ما نوع السكري لديك؟')+'</p><div class="opts col">'+DTYPE.map(function(x){return opt('dtype',x[0],t(x[1]),d.dtype===x[0],x[2]?t(x[2]):'');}).join('')+'</div></div>';
-    h+='<div class="q"><label class="l" style="font-size:16px">'+t('مرض آخر غير موجود في القائمة؟')+'<input id="w_condOther" placeholder="'+t('اكتب اسم المرض، أو اتركه فارغاً')+'" value="'+esc(d.condOther||'')+'"></label></div>';
+    h+='<div class="q"><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('مرض آخر غير موجود في القائمة؟')+'<input id="w_condOther" placeholder="'+t('اكتب اسم المرض، أو اتركه فارغاً')+'" value="'+esc(d.condOther||'')+'"></label></div>';
   }else if(st==='alg'){
     h+='<h2>'+t('هل لديك حساسية؟')+'</h2><p class="lead">'+t('الحساسية هي أن يسبب لك دواء أو طعام معين طفحاً أو حكة أو ضيقاً في التنفس أو تورماً.')+'</p>'+
        '<div class="q"><div class="opts">'+opt('algStatus','yes',t('نعم'),d.algStatus==='yes')+opt('algStatus','no',t('لا'),d.algStatus==='no')+opt('algStatus','unk',t('لا أعرف'),d.algStatus==='unk')+'</div></div>';
     if(d.algStatus==='yes')h+='<div class="q"><p>'+t('من ماذا؟ اختر كل ما ينطبق:')+'</p><div class="opts">'+ALG.map(function(c){return opt('alg',c[0],t(c[1]),d.alg.indexOf(c[0])>=0);}).join('')+'</div></div>'+
-       '<div class="q"><label class="l" style="font-size:16px">'+t('شيء آخر؟')+'<input id="w_algOther" placeholder="'+t('مثلاً: دواء معين، أو نوع من الطعام')+'" value="'+esc(d.algOther||'')+'"></label></div>';
+       '<div class="q"><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('شيء آخر؟')+'<input id="w_algOther" placeholder="'+t('مثلاً: دواء معين، أو نوع من الطعام')+'" value="'+esc(d.algOther||'')+'"></label></div>';
   }else if(st==='body'){
     h+='<h2>'+t('الطول والوزن وفصيلة الدم')+'</h2><p class="lead">'+t('إن كنت لا تعرف شيئاً منها فاتركه فارغاً، يمكنك إضافته لاحقاً.')+'</p>'+
-       '<div class="two"><label class="l" style="font-size:16px">'+t('الطول بالسنتيمتر')+'<input id="w_height" inputmode="decimal" placeholder="'+t('مثلاً 170')+'" value="'+esc(d.height||'')+'"></label><label class="l" style="font-size:16px">'+t('الوزن بالكيلوغرام')+'<input id="w_weight" inputmode="decimal" placeholder="'+t('مثلاً 70')+'" value="'+esc(d.weight||'')+'"></label></div>'+
+       '<div class="two"><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('الطول بالسنتيمتر')+'<input id="w_height" inputmode="decimal" placeholder="'+t('مثلاً 170')+'" value="'+esc(d.height||'')+'"></label><label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('الوزن بالكيلوغرام')+'<input id="w_weight" inputmode="decimal" placeholder="'+t('مثلاً 70')+'" value="'+esc(d.weight||'')+'"></label></div>'+
        '<div class="q"><p>'+t('فصيلة الدم')+'</p><p class="hint">'+t('تجدها في نتيجة تحليل دم سابق أو في بطاقة التبرع بالدم.')+'</p><div class="opts">'+BLOOD.slice(1).map(function(b){return opt('blood',b,'<span dir="ltr">'+b+'</span>',d.blood===b);}).join('')+opt('blood','',t('لا أعرف'),!d.blood)+'</div></div>';
   }else if(st==='ec'){
     h+='<h2>'+t('شخص نتصل به عند الطوارئ')+'</h2><p class="lead">'+t('قريب أو صديق يمكن الاتصال به إذا احتجت مساعدة. هذه الخطوة اختيارية.')+'</p>'+
-       '<label class="l" style="font-size:16px">'+t('اسمه')+'<input id="w_ecName" placeholder="'+t('مثلاً: أخي أحمد')+'" value="'+esc(d.ecName||'')+'"></label>'+
+       '<label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('اسمه')+'<input id="w_ecName" placeholder="'+t('مثلاً: أخي أحمد')+'" value="'+esc(d.ecName||'')+'"></label>'+
        '<div class="q"><p>'+t('صلة القرابة')+'</p><div class="opts">'+RELS.map(function(x){return opt('ecRel',x,t(x),d.ecRel===x);}).join('')+'</div></div>'+
-       '<label class="l" style="font-size:16px">'+t('رقم هاتفه مع رمز الدولة')+'<input id="w_ecPhone" type="tel" dir="ltr" placeholder="+253 77 00 00 00" value="'+esc(d.ecPhone||'')+'"></label>';
+       '<label class="l" style="font-size:calc(16px*var(--fs,1))">'+t('رقم هاتفه مع رمز الدولة')+'<input id="w_ecPhone" type="tel" dir="ltr" placeholder="+253 77 00 00 00" value="'+esc(d.ecPhone||'')+'"></label>';
   }else{
     var cl=condList(d),al=algList(d);
     h+='<h2>'+(W.edit?t('راجع معلوماتك'):t('تم تجهيز ملفك'))+'</h2><p class="lead">'+t('هذا ملخص ما أدخلته. يمكنك تعديله في أي وقت من «ملفي».')+'</p>'+
@@ -1140,7 +1145,7 @@ function copyText(s,ok){
 
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-w]'))return;
-  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-rday],[data-hf],[data-lang],[data-theme-set],[data-snz],[data-alarm]');
+  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-rday],[data-hf],[data-lang],[data-theme-set],[data-fs],[data-snz],[data-alarm]');
   if(!b)return;
   if(b.dataset.tab)return go(b.dataset.tab);
   if(b.dataset.go)return go(b.dataset.go);
@@ -1150,6 +1155,7 @@ document.addEventListener('click',function(e){
   if(b.dataset.rday){var tk=todayKey();if(b.dataset.rday===tk){repDay=null;repDays=1;}else repDay=(repDay===b.dataset.rday?null:b.dataset.rday);return render();}
   if(b.dataset.hf){histFilter=b.dataset.hf;return render();}
   if(b.dataset.lang){S.settings.lang=b.dataset.lang;applyLang();save();return render();}
+  if(b.dataset.fs){S.settings.fs=+b.dataset.fs;applyLang();save();return render();}
   if(b.dataset.themeSet){S.settings.theme=b.dataset.themeSet;applyLang();save();return render();}
   if(b.dataset.snz){S.settings.snooze=+b.dataset.snz;save();return render();}
   if(b.dataset.alarm){S.settings.alarm=b.dataset.alarm==='1';save();return render();}
