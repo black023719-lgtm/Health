@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.8';
+var KEY='health-app-v1',mem=null,VERSION='2.9';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -761,8 +761,15 @@ form.addEventListener('change',function(e){
   if(e.target.name==='form'){var l=form.querySelector('#qtyLbl');if(l)l.textContent=t('العدد في كل مرة ({0})',t('u_'+(FORMS[e.target.value]||FORMS.other).unit));var u=form.elements.unit;if(u&&e.target.value==='syrup'&&!form.elements.amount.value)u.value='مل';}
 });
 function setPhoto(url){var hid=form.elements.photo;if(!hid)return;hid.value=url||'';var ph=form.querySelector('#ph');if(ph)ph.innerHTML=url?'<img alt="" src="'+url+'">':I.cam;var b=form.querySelector('[data-act="photo"]');if(b)b.textContent=url?t('تغيير الصورة'):t('إضافة صورة الدواء');}
+function setRowPhoto(r,u){
+  r.querySelector('[name="g_photo"]').value=u||'';
+  r.querySelector('.rph').innerHTML=u?'<img alt="'+t('صورة الدواء')+'" src="'+esc(u)+'">':I.cam;
+  r.querySelector('[data-act="rowPhoto"]').textContent=u?t('تغيير الصورة'):t('إضافة صورة الدواء');
+  r.querySelector('[data-act="rowPhotoRm"]').style.display=u?'':'none';
+}
 function groupRow(i){
   return '<div class="mrow"><div class="row"><p class="t">'+t('الدواء {0}',i+1)+'</p>'+(i?'<button class="icon-btn" type="button" aria-label="'+t('إزالة هذا الدواء')+'" data-act="rmRow">'+I.trash+'</button>':'')+'</div>'+
+    '<div class="photo"><span class="thumb rph">'+I.cam+'</span><input type="hidden" name="g_photo" value=""><div class="grow" style="display:flex;flex-direction:column;gap:6px"><button class="btn soft sm" type="button" data-act="rowPhoto">'+t('إضافة صورة الدواء')+'</button><button class="btn sm link" type="button" data-act="rowPhotoRm" style="color:var(--danger);display:none">'+t('إزالة الصورة')+'</button></div></div>'+
     '<label class="l">'+t('الاسم')+'<input name="g_name" required></label>'+
     '<div class="two"><label class="l">'+t('النوع')+'<select name="g_form">'+formOptions('tablet')+'</select></label><label class="l">'+t('العدد')+'<input name="g_qty" inputmode="decimal" value="1" required></label></div>'+
     '<div class="three"><label class="l">'+t('الجرعة')+'<input name="g_amount" inputmode="decimal" placeholder="'+t('مثلاً 500')+'"></label><label class="l">'+t('الوحدة')+'<select name="g_unit">'+unitOptions()+'</select></label></div></div>';
@@ -913,11 +920,13 @@ var ACT={
       function(f){
         var time=val(f,'time'),note=val(f,'note'),now=Date.now(),n=0;
         f.querySelectorAll('.mrow').forEach(function(r){var q=function(s){return String(r.querySelector('[name="'+s+'"]').value).trim();};if(!q('g_name'))return;
-          S.meds.push({id:uid(),created:now,name:q('g_name'),form:q('g_form'),qty:toLatinDigits(q('g_qty'))||'1',amount:toLatinDigits(q('g_amount')),unit:q('g_unit'),time:time,note:note,photo:''});log({k:'medAdd',name:q('g_name')});n++;});
+          S.meds.push({id:uid(),created:now,name:q('g_name'),form:q('g_form'),qty:toLatinDigits(q('g_qty'))||'1',amount:toLatinDigits(q('g_amount')),unit:q('g_unit'),time:time,note:note,photo:q('g_photo')});log({k:'medAdd',name:q('g_name')});n++;});
         toast(t('تمت إضافة {0} أدوية',n));
       },t('حفظ الأدوية'));
   },
   addRow:function(){var rows=form.querySelector('#rows');rows.insertAdjacentHTML('beforeend',groupRow(rows.children.length));rows.lastElementChild.querySelector('input').focus();},
+  rowPhoto:function(_,b){var r=b.closest('.mrow');if(!r)return;pickPhoto(function(u){setRowPhoto(r,u);});},
+  rowPhotoRm:function(_,b){var r=b.closest('.mrow');if(r)setRowPhoto(r,'');},
   rmRow:function(_,b){var r=b.closest('.mrow');if(r)r.remove();form.querySelectorAll('.mrow').forEach(function(x,i){x.querySelector('.t').textContent=t('الدواء {0}',i+1);});},
   photo:function(){pickPhoto(setPhoto);},
   rmPhoto:function(_,b){setPhoto('');if(b)b.remove();},
