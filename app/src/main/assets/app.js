@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.1';
+var KEY='health-app-v1',mem=null,VERSION='2.2';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -654,7 +654,23 @@ function applyLang(){
   document.getElementById('tabsIn').innerHTML=TABS.map(function(x){return '<button data-tab="'+x[0]+'" aria-label="'+t(x[1])+'">'+x[2]+'<span aria-hidden="true">'+t('tab_'+x[0])+'</span></button>';}).join('');
   document.getElementById('tabs').setAttribute('aria-label',t('القائمة الرئيسية'));
 }
+var navStack=[],navLast=null,navBack=false;
+function navKey(){return JSON.stringify([tab,medSeg,sub]);}
+function navTrack(){var k=navKey();if(navLast&&navLast!==k&&!navBack){navStack.push(navLast);if(navStack.length>30)navStack.shift();}navBack=false;navLast=k;}
+window.appBack=function(){
+  try{
+    if(dlg&&(dlg.open||dlg.hasAttribute('open'))){closeDlg();return 'ok';}
+    var w=document.getElementById('wiz');
+    if(w){var wb=w.querySelector('[data-w="back"],[data-w="close"]');if(wb){wb.click();return 'ok';}return 'exit';}
+    var lk=document.getElementById('lock');
+    if(lk&&locked){var lb=lk.querySelector('[data-lk="back"]');if(lb){lb.click();return 'ok';}return 'exit';}
+    if(navStack.length){var st=JSON.parse(navStack.pop());tab=st[0];medSeg=st[1];sub=st[2];navBack=true;render();window.scrollTo(0,0);return 'ok';}
+    if(sub||tab!=='today'){tab='today';sub=null;navBack=true;render();window.scrollTo(0,0);return 'ok';}
+  }catch(e){}
+  return 'exit';
+};
 function render(){
+  navTrack();
   var v=document.getElementById('view'),now=new Date(),p=S.profile;
   v.innerHTML=sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
   var title=sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));

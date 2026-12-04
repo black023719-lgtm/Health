@@ -70,8 +70,10 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack();
-        else super.onBackPressed();
+        if (web == null) { super.onBackPressed(); return; }
+        web.evaluateJavascript("(window.appBack?window.appBack():'exit')", value -> {
+            if (value == null || value.contains("exit")) MainActivity.super.onBackPressed();
+        });
     }
 
     void openPhotoPicker() {
