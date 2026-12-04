@@ -159,10 +159,9 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .mcard .t{width:100%;overflow-wrap:anywhere}
 .mcard .s{margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .mcard .pill{margin-top:6px;white-space:normal}
-.fsrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
-.fsrow button{min-height:56px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-family:inherit;font-weight:700;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
-.fsrow button small{font-weight:400;color:var(--muted);font-size:calc(11px*var(--fs,1))}
-.fsrow button[aria-pressed="true"]{border-color:var(--brand);background:var(--brand-soft);color:var(--brand)}
+.fsrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.fsrow button{min-height:52px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-family:inherit;font-size:calc(15px*var(--fs,1));cursor:pointer}
+.fsrow button[aria-pressed="true"]{border:2px solid var(--ink);font-weight:700}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [dir="ltr"] .flip{transform:scaleX(-1)}
 </style>

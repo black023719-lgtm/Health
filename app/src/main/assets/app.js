@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.5';
+var KEY='health-app-v1',mem=null,VERSION='2.6';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -657,10 +657,9 @@ function vSettings(){
               '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>')+'</section>';
   h+='<h2 class="sec">'+t('اللغة')+'</h2><section class="card"><div class="seg" role="group">'+Object.keys(LANGS).map(function(l){return '<button data-lang="'+l+'" aria-pressed="'+(lang===l)+'" lang="'+l+'">'+LANGS[l].name+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('المظهر')+'</h2><section class="card"><div class="seg" role="group"><button data-theme-set="light" aria-pressed="'+(st.theme!=='dark')+'">'+t('فاتح')+'</button><button data-theme-set="dark" aria-pressed="'+(st.theme==='dark')+'">'+t('داكن')+'</button></div></section>';
-  var cfs=st.fs||1;
+  var cfs=st.fs>1?1.2:(st.fs<1?0.9:1);
   h+='<h2 class="sec">'+t('حجم الكتابة')+'</h2><section class="card"><div class="fsrow" role="group" aria-label="'+t('حجم الكتابة')+'">'+
-     [[0.9,'صغير',13],[1,'عادي',16],[1.15,'كبير',19],[1.3,'كبير جداً',22]].map(function(o){return '<button type="button" data-fs="'+o[0]+'" aria-pressed="'+(cfs===o[0])+'"><span style="font-size:'+o[2]+'px;line-height:1">'+(lang==='ar'?'أ':'A')+'</span><small>'+t(o[1])+'</small></button>';}).join('')+
-     '</div><p class="s" style="margin-top:10px">'+t('يكبّر أو يصغّر الكتابة في كل التطبيق.')+'</p></section>';
+     [[0.9,'صغير'],[1,'متوسط'],[1.2,'كبير']].map(function(o){return '<button type="button" data-fs="'+o[0]+'" aria-pressed="'+(cfs===o[0])+'">'+t(o[1])+'</button>';}).join('')+'</div></section>';
   h+='<h2 class="sec">'+t('التنبيهات')+'</h2><section class="card">';
   if(window.Android){
     h+='<p class="t" style="margin-bottom:10px">'+t('شكل التنبيه')+'</p><div class="seg" role="group"><button data-alarm="1" aria-pressed="'+(!!st.alarm)+'">'+t('منبّه')+'</button><button data-alarm="0" aria-pressed="'+(!st.alarm)+'">'+t('إشعار عادي')+'</button></div>'+
@@ -685,7 +684,7 @@ function applyLang(){
   lang=S.settings.lang&&LANGS[S.settings.lang]?S.settings.lang:'ar';HLANG=lang;
   var de=document.documentElement;de.lang=lang;de.dir=LANGS[lang].dir;
   de.setAttribute('data-theme',S.settings.theme==='dark'?'dark':'light');
-  de.style.setProperty('--fs',String(S.settings.fs||1));
+  var fsv=S.settings.fs>1?1.2:(S.settings.fs<1?0.9:1);de.style.setProperty('--fs',String(fsv));
   document.getElementById('tabsIn').innerHTML=TABS.map(function(x){return '<button data-tab="'+x[0]+'" aria-label="'+t(x[1])+'">'+x[2]+'<span aria-hidden="true">'+t('tab_'+x[0])+'</span></button>';}).join('');
   document.getElementById('tabs').setAttribute('aria-label',t('القائمة الرئيسية'));
 }

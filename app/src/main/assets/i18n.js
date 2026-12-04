@@ -1,6 +1,7 @@
 /* Health app translations. Keys are the Arabic text; values are [French, English]. */
 var LANGS={ar:{name:'العربية',dir:'rtl',loc:'ar-u-nu-latn'},fr:{name:'Français',dir:'ltr',loc:'fr-FR'},en:{name:'English',dir:'ltr',loc:'en-GB'}};
 var D={
+"متوسط":["Moyen","Medium"],
 "حجم الكتابة":["Taille du texte", "Text size"],
 "صغير":["Petit", "Small"],
 "عادي":["Normal", "Normal"],
