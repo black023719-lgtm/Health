@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.0';
+var KEY='health-app-v1',mem=null,VERSION='2.1';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -325,9 +325,9 @@ function vToday(){
   if(S.meds.length){
     var waiting=c.due+c.missed+c.snoozed+c.upcoming;
     var left=c.upcoming+c.snoozed+c.due;
-    var yc=function(go,ic,col,lbl,num,sub){return '<button type="button" class="ycard" data-go="'+go+'"><span class="hd"><span class="isq '+col+'">'+ic+'</span>'+lbl+'</span><b>'+num+'</b>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</button>';};
+    var yc=function(go,ic,col,lbl,num,sub){return '<button type="button" class="ycard c-'+col+'" data-go="'+go+'"><span class="hd"><span class="isq '+col+'">'+ic+'</span>'+lbl+'</span><b>'+num+'</b>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</button>';};
     h+='<div class="grid2">'+
-      yc('meds',I.pill,'teal',t('الأدوية المضافة'),S.meds.length,t('كلها نشطة'))+
+      yc('meds',I.pill,'purple',t('الأدوية المضافة'),S.meds.length,t('كلها نشطة'))+
       yc('meds',I.doses,'blue',t('جرعات اليوم'),total,t('{0} بانتظار التأكيد',waiting))+
       yc('history',I.okCircle,'green',t('تم تأكيدها'),c.taken,'')+
       yc('meds',I.clock,'orange',t('جرعات متبقية'),left,'')+
@@ -349,11 +349,11 @@ function vToday(){
     h+='</section>';
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
-  var VI={bp:['heart','orange'],sugar:['drops','green'],weight:['scale','teal'],temp:['thermo','blue']};
+  var VI={bp:['heart','rose'],sugar:['drops','yellow'],weight:['scale','teal'],temp:['thermo','blue']};
   h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="grid2">';
   Object.keys(TYPES).forEach(function(ty){
     var lv=lastVital(ty),st=lv?vitalStatus(ty,lv.value):'',isToday=lv&&dayKey(new Date(lv.ts))===k;
-    h+='<button type="button" class="ycard" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
+    h+='<button type="button" class="ycard c-'+VI[ty][1]+'" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
        '<span class="hd"><span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span>'+t(TYPES[ty].name)+'</span>'+
        '<b>'+(lv?esc(lv.value):'—')+'</b>'+
        (lv?'<span class="sub">'+t(TYPES[ty].unit)+'</span><span class="sub">'+(isToday?t('اليوم')+' · '+esc(fmtClock(lv.ts)):esc(fmtStamp(lv.ts)))+'</span>':'<span class="sub">'+t('اضغط للتسجيل')+'</span>')+
