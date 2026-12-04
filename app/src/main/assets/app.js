@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.9';
+var KEY='health-app-v1',mem=null,VERSION='3.0';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -376,7 +376,7 @@ function vToday(){
     tv.slice().reverse().forEach(function(v){h+='<div class="row" style="min-height:48px"><div class="grow"><p class="t">'+t(TYPES[v.type].name)+'</p><p class="s">'+esc(fmtClock(v.ts))+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button></div>';});
     h+='</div></section>';
   }
-  if(a)h+='<section class="card row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="s" style="margin:0">'+t('الموعد القادم')+'</p><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div></section>';
+  if(a)h+='<section class="card row"><span class="thumb">'+apptIcon(a)+'</span><div class="grow"><p class="s" style="margin:0">'+t('الموعد القادم')+'</p><p class="t">'+esc(apptTitle(a))+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p>'+apptPrep(a)+'</div></section>';
   return h;
 }
 
@@ -428,16 +428,21 @@ function vVitals(){
 }
 
 /* =================== APPOINTMENTS =================== */
+var AKINDS=[['doctor','زيارة طبيب'],['blood','تحليل دم'],['kidney','فحص الكلى'],['mri','رنين مغناطيسي'],['xray','أشعة'],['other','فحص آخر']];
+function akind(a){return a.kind||'doctor';}
+function apptTitle(a){var k=akind(a);if(k==='doctor')return a.doctor+(a.spec?' · '+a.spec:'');return lk(AKINDS,k)+(a.doctor?' · '+a.doctor:'');}
+function apptIcon(a){var k=akind(a);return k==='doctor'?I.cal:(k==='blood'?I.drop:I.report);}
+function apptPrep(a){return a.prep?'<p class="s prep">'+I.clock+'<span>'+t('التحضير: {0}',esc(a.prep))+'</span></p>':'';}
 function vAppts(){
   var up=upcomingAppts(),k=todayKey(),h='';
   var past=S.appts.filter(function(a){return a.date<k;}).sort(function(a,b){return a.date<b.date?1:-1;}).slice(0,5);
   if(up.length){
     h+='<section class="card list">';
-    up.forEach(function(a){h+='<div class="row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+(a.place?' · '+esc(a.place):'')+'</p></div><button class="icon-btn" aria-label="'+t('حذف الموعد')+'" data-act="delAppt" data-id="'+a.id+'">'+I.trash+'</button></div>';});
+    up.forEach(function(a){h+='<div class="row"><span class="thumb">'+apptIcon(a)+'</span><div class="grow"><p class="t">'+esc(apptTitle(a))+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+(a.place?' · '+esc(a.place):'')+'</p>'+apptPrep(a)+'</div><button class="icon-btn" aria-label="'+t('حذف الموعد')+'" data-act="delAppt" data-id="'+a.id+'">'+I.trash+'</button></div>';});
     h+='</section>';
   }else h+='<section class="card"><p class="empty">'+t('لا توجد مواعيد قادمة.')+'</p></section>';
   h+='<button class="btn block" data-act="addAppt">'+I.plus+'<span>'+t('موعد جديد')+'</span></button>';
-  if(past.length){h+='<h2 class="sec">'+t('مواعيد سابقة')+'</h2><section class="card list">';past.forEach(function(a){h+='<div class="row"><div class="grow"><p class="t">'+esc(a.doctor)+'</p><p class="s">'+esc(fmtDate(a.date))+'</p></div></div>';});h+='</section>';}
+  if(past.length){h+='<h2 class="sec">'+t('مواعيد سابقة')+'</h2><section class="card list">';past.forEach(function(a){h+='<div class="row"><div class="grow"><p class="t">'+esc(apptTitle(a))+'</p><p class="s">'+esc(fmtDate(a.date))+'</p></div></div>';});h+='</section>';}
   return h;
 }
 
@@ -682,7 +687,7 @@ function vSettings(){
 
 /* =================== shell =================== */
 var TABS=[['today','اليوم',I.sun],['meds','أدويتي',I.pill],['appts','المواعيد',I.cal],['history','السجل',I.hist],['report','التقرير',I.report],['settings','الإعدادات',I.gear]];
-var SUBT={meds:'الأدوية والقياسات',appts:'مواعيد الأطباء والمراجعات',history:'كل يوم: الجرعات والقياسات',report:'ملخص الالتزام والقياسات',settings:'اللغة والمظهر والتنبيهات'};
+var SUBT={meds:'الأدوية والقياسات',appts:'مواعيد الأطباء والتحاليل والفحوص',history:'كل يوم: الجرعات والقياسات',report:'ملخص الالتزام والقياسات',settings:'اللغة والمظهر والتنبيهات'};
 function applyLang(){
   lang=S.settings.lang&&LANGS[S.settings.lang]?S.settings.lang:'ar';HLANG=lang;
   var de=document.documentElement;de.lang=lang;de.dir=LANGS[lang].dir;
@@ -758,6 +763,8 @@ function medFormHtml(m,isEdit){
 }
 function readMed(f){return {name:val(f,'name'),form:val(f,'form'),amount:toLatinDigits(val(f,'amount')),unit:val(f,'unit'),qty:toLatinDigits(val(f,'qty'))||'1',time:val(f,'time'),note:val(f,'note'),photo:val(f,'photo')};}
 form.addEventListener('change',function(e){
+  if(e.target.name==='kind'){var dk=e.target.value==='doctor',nl=form.querySelector('#aNameLbl'),sp=form.querySelector('#aSpec'),di=form.elements.doctor;
+    if(nl)nl.textContent=dk?t('اسم الطبيب'):t('اسم الفحص أو المختبر (اختياري)');if(sp)sp.style.display=dk?'':'none';if(di)di.required=dk;}
   if(e.target.name==='form'){var l=form.querySelector('#qtyLbl');if(l)l.textContent=t('العدد في كل مرة ({0})',t('u_'+(FORMS[e.target.value]||FORMS.other).unit));var u=form.elements.unit;if(u&&e.target.value==='syrup'&&!form.elements.amount.value)u.value='مل';}
 });
 function setPhoto(url){var hid=form.elements.photo;if(!hid)return;hid.value=url||'';var ph=form.querySelector('#ph');if(ph)ph.innerHTML=url?'<img alt="" src="'+url+'">':I.cam;var b=form.querySelector('[data-act="photo"]');if(b)b.textContent=url?t('تغيير الصورة'):t('إضافة صورة الدواء');}
@@ -956,8 +963,12 @@ var ACT={
     onSubmit=null;openDlg();
   },
   addAppt:function(){
-    openForm('<h3>'+t('موعد جديد')+'</h3><label class="l">'+t('اسم الطبيب')+'<input name="doctor" required></label><label class="l">'+t('التخصص')+'<input name="spec"></label><div class="two"><label class="l">'+t('اليوم')+'<input name="date" type="date" required value="'+todayKey()+'"></label><label class="l">'+t('الوقت')+'<input name="time" type="time" required value="10:00"></label></div><label class="l">'+t('المكان')+'<input name="place" placeholder="'+t('اسم العيادة أو المستشفى')+'"></label>',
-      function(f){S.appts.push({id:uid(),doctor:val(f,'doctor'),spec:val(f,'spec'),date:val(f,'date'),time:val(f,'time'),place:val(f,'place')});log({k:'appt',name:val(f,'doctor')});toast(t('تم حفظ الموعد'));});
+    openForm('<h3>'+t('موعد جديد')+'</h3><label class="l">'+t('نوع الموعد')+'<select name="kind">'+AKINDS.map(function(k){return '<option value="'+k[0]+'">'+t(k[1])+'</option>';}).join('')+'</select></label>'+
+      '<label class="l"><span id="aNameLbl">'+t('اسم الطبيب')+'</span><input name="doctor" required></label><label class="l" id="aSpec">'+t('التخصص')+'<input name="spec"></label>'+
+      '<div class="two"><label class="l">'+t('اليوم')+'<input name="date" type="date" required value="'+todayKey()+'"></label><label class="l">'+t('الوقت')+'<input name="time" type="time" required value="10:00"></label></div>'+
+      '<label class="l">'+t('المكان')+'<input name="place" placeholder="'+t('اسم العيادة أو المستشفى')+'"></label>'+
+      '<label class="l">'+t('تعليمات التحضير (اختياري)')+'<input name="prep" placeholder="'+t('ما قاله لك الطبيب أو المختبر، مثلاً: الصيام قبل التحليل')+'"></label>',
+      function(f){var k=val(f,'kind');S.appts.push({id:uid(),kind:k,doctor:val(f,'doctor'),spec:k==='doctor'?val(f,'spec'):'',date:val(f,'date'),time:val(f,'time'),place:val(f,'place'),prep:val(f,'prep')});log({k:'appt',name:val(f,'doctor')||t(lk(AKINDS,k))});toast(t('تم حفظ الموعد'));});
   },
   delAppt:function(id){ask(t('حذف هذا الموعد؟'),function(){S.appts=S.appts.filter(function(a){return a.id!==id;});});},
   addVital:function(){
@@ -1112,7 +1123,7 @@ function botTips(D){
   if(D.cond.indexOf('bp')>=0&&!by.bp)o.push({t:t('في ملفك أنك مصاب بارتفاع الضغط، ولم تسجّل قياس ضغط في هذه المدة. سجّله بانتظام.')});
   var warn=botVitals(D).some(function(x){return x.l==='warn'||x.l==='danger';});
   var ap=upcomingAppts()[0];
-  if(ap)o.push({t:t('موعدك القادم مع {0} في {1}. نزّل التقرير PDF وخذه معك.',ap.doctor,fmtDate(ap.date))});
+  if(ap)o.push({t:(akind(ap)==='doctor'?t('موعدك القادم مع {0} في {1}. نزّل التقرير PDF وخذه معك.',ap.doctor,fmtDate(ap.date)):t('موعدك القادم: {0} في {1}.',apptTitle(ap),fmtDate(ap.date)))+(ap.prep?' '+t('التحضير: {0}',ap.prep):'')});
   else if(warn)o.push({t:t('عند زيارة الطبيب، نزّل التقرير PDF وخذه معك، ففيه كل قراءاتك وجرعاتك.')});
   if(!o.length)o.push({l:'ok',t:t('بياناتك في هذه المدة جيدة، استمر هكذا.')});
   return o;
@@ -1140,9 +1151,12 @@ function botTodayMsgs(){
   if(D.cond.indexOf('diabetes')>=0&&!by.sugar)o.push({t:t('لم تسجّل قياس السكر اليوم.')});
   if(D.cond.indexOf('bp')>=0&&!by.bp)o.push({t:t('لم تسجّل قياس الضغط اليوم.')});
   var ap=upcomingAppts()[0];
-  if(ap){var tk=todayKey(),tm=new Date();tm.setDate(tm.getDate()+1);
-    if(ap.date===tk)o.push({t:t('عندك اليوم موعد مع {0} الساعة {1}. خذ التقرير PDF معك.',ap.doctor,fmtTime(ap.time))});
-    else if(ap.date===dayKey(tm))o.push({t:t('غداً موعدك مع {0} الساعة {1}.',ap.doctor,fmtTime(ap.time))});}
+  var tk=todayKey(),tm=new Date();tm.setDate(tm.getDate()+1);var tmk=dayKey(tm);
+  upcomingAppts().filter(function(x){return x.date===tk||x.date===tmk;}).slice(0,2).forEach(function(ap){
+    var isDoc=akind(ap)==='doctor',pr=ap.prep?' '+t('التحضير: {0}',ap.prep):'';
+    if(ap.date===tk)o.push({l:ap.prep?'warn':'',t:(isDoc?t('عندك اليوم موعد مع {0} الساعة {1}. خذ التقرير PDF معك.',ap.doctor,fmtTime(ap.time)):t('عندك اليوم: {0} الساعة {1}.',apptTitle(ap),fmtTime(ap.time)))+pr});
+    else o.push({l:ap.prep?'warn':'',t:(isDoc?t('غداً موعدك مع {0} الساعة {1}.',ap.doctor,fmtTime(ap.time)):t('غداً: {0} الساعة {1}.',apptTitle(ap),fmtTime(ap.time)))+pr});
+  });
   var rank={danger:0,warn:1};o.sort(function(a,b){return (rank[a.l]!=null?rank[a.l]:2)-(rank[b.l]!=null?rank[b.l]:2);});
   if(!o.length)o.push({l:'ok',t:t('لا توجد تنبيهات الآن. يومك يسير بشكل جيد.')});
   return o.slice(0,4);

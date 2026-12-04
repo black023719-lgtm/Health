@@ -1,6 +1,21 @@
 /* Health app translations. Keys are the Arabic text; values are [French, English]. */
 var LANGS={ar:{name:'العربية',dir:'rtl',loc:'ar-u-nu-latn'},fr:{name:'Français',dir:'ltr',loc:'fr-FR'},en:{name:'English',dir:'ltr',loc:'en-GB'}};
 var D={
+"زيارة طبيب":["Visite chez le médecin", "Doctor visit"],
+"تحليل دم":["Prise de sang", "Blood test"],
+"فحص الكلى":["Examen des reins", "Kidney test"],
+"رنين مغناطيسي":["IRM", "MRI scan"],
+"أشعة":["Radiographie", "X-ray"],
+"فحص آخر":["Autre examen", "Other test"],
+"نوع الموعد":["Type de rendez-vous", "Appointment type"],
+"اسم الفحص أو المختبر (اختياري)":["Nom de l'examen ou du laboratoire (facultatif)", "Test or lab name (optional)"],
+"تعليمات التحضير (اختياري)":["Consignes de préparation (facultatif)", "Preparation instructions (optional)"],
+"ما قاله لك الطبيب أو المختبر، مثلاً: الصيام قبل التحليل":["Ce que le médecin ou le labo vous a dit, ex. : être à jeun", "What your doctor or lab told you, e.g. fasting before the test"],
+"التحضير: {0}":["Préparation : {0}", "Preparation: {0}"],
+"موعدك القادم: {0} في {1}.":["Prochain rendez-vous : {0} le {1}.", "Your next appointment: {0} on {1}."],
+"عندك اليوم: {0} الساعة {1}.":["Aujourd'hui : {0} à {1}.", "Today: {0} at {1}."],
+"غداً: {0} الساعة {1}.":["Demain : {0} à {1}.", "Tomorrow: {0} at {1}."],
+
 "رسائل المساعد":["Messages de l'assistant", "Assistant messages"],
 "شرح أكثر":["En savoir plus", "More details"],
 "حان وقت: {0}. لا تنسَ أن تأخذه وتؤكّد ذلك.":["C'est l'heure de : {0}. N'oubliez pas de le prendre et de confirmer.", "It's time for: {0}. Don't forget to take it and confirm."],
@@ -101,6 +116,7 @@ var D={
 'صباح الخير':['Bonjour','Good morning'],'مساء الخير':['Bonsoir','Good evening'],'أمس':['Hier','Yesterday'],
 'الأدوية':['Médicaments','Medicines'],'القياسات':['Mesures','Measurements'],'الأدوية والقياسات':['Médicaments et mesures','Medicines and measurements'],
 'مواعيد الأطباء والمراجعات':['Consultations et suivis','Doctor visits and check-ups'],
+'مواعيد الأطباء والتحاليل والفحوص':['Médecins, analyses et examens','Doctors, lab tests and scans'],
 'كل يوم: الجرعات والقياسات':['Chaque jour : doses et mesures','Every day: doses and measurements'],
 'ملخص الالتزام والقياسات':['Résumé de l’observance et des mesures','Adherence and measurements summary'],
 'اللغة والمظهر والتنبيهات':['Langue, apparence et rappels','Language, appearance and reminders'],
