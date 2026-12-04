@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.6';
+var KEY='health-app-v1',mem=null,VERSION='2.7';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -194,6 +194,7 @@ var I={
   sun:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   hist:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
   gear:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  bot:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="16" height="12" rx="3"/><path d="M12 8V4M9 4h6"/><circle cx="9" cy="14" r="1.2" fill="currentColor"/><circle cx="15" cy="14" r="1.2" fill="currentColor"/><path d="M2 13v3M22 13v3"/></svg>',
   doc:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5 12 17l2.5-2.5"/></svg>',
   share:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>',
   user:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
@@ -554,6 +555,7 @@ function vReport(){
     h+='<button type="button" class="dbtn" data-rday="'+dk+'" aria-pressed="'+on+'" aria-label="'+esc(fmtDate(dk))+'"><small>'+esc(fmtDateObj(dd,{weekday:'short'}))+'</small><b>'+dd.getDate()+'</b><i style="background:'+dayDot(dk)+'"></i></button>';}
   h+='</div>';
   if(repDay)h+='<p class="t" style="margin:0">'+esc(sel.label)+'</p>';
+  if(S.meds.length||S.vitals.length)h+='<button type="button" class="card botcta" data-act="openBot"><span class="isq teal">'+I.bot+'</span><span class="grow" style="text-align:start"><span class="t" style="display:block">'+t('المساعد الصحي')+'</span><span class="s" style="display:block">'+t('يشرح لك تقرير {0} بكلام بسيط',sel.label)+'</span></span>'+chev(true)+'</button>';
   if(!S.meds.length&&!S.vitals.length)return h+'<section class="card"><p class="empty">'+t('سيظهر هنا تقرير بالأدوية التي أخذتها والقياسات التي سجّلتها.')+'</p></section>';
   var pct=r.due?Math.round(r.taken/r.due*100):null;
   h+='<section class="hero"><p class="k">'+t('الالتزام بالأدوية')+'</p><p class="big"><span dir="ltr">'+(pct==null?'—':pct+'%')+'</span></p><p>'+(r.due?t('أكّدت أخذ {0} من {1} جرعة حان وقتها',r.taken,r.due):t('لم يحن وقت أي جرعة بعد'))+'</p>'+
@@ -706,10 +708,10 @@ window.appBack=function(){
 function render(){
   navTrack();
   var v=document.getElementById('view'),now=new Date(),p=S.profile;
-  v.innerHTML=sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
-  var title=sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
+  v.innerHTML=sub==='bot'?vBot():sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
+  var title=sub==='bot'?t('المساعد الصحي'):sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
   document.getElementById('title').textContent=title;
-  document.getElementById('subtitle').textContent=sub==='profile'?t('ملفك الطبي'):(tab==='today'?fmtDateObj(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):t(SUBT[tab]));
+  document.getElementById('subtitle').textContent=sub==='bot'?t('يشرح تقريرك: {0}',repSel().label):sub==='profile'?t('ملفك الطبي'):(tab==='today'?fmtDateObj(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):t(SUBT[tab]));
   document.querySelectorAll('#tabsIn button').forEach(function(b){if(b.dataset.tab===tab&&!sub)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
 function go(x){tab=x;sub=null;render();window.scrollTo(0,0);}
@@ -999,6 +1001,8 @@ var ACT={
   editProfile:function(){startWizard(true);},
   startWizard:function(){startWizard(false);},
   moreHist:function(){histDays+=14;render();},
+  openBot:function(){botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
+  botQ:function(q){botAsk(q);render();setTimeout(function(){window.scrollTo(0,document.body.scrollHeight);},30);},
   repSave:function(fmt){repExport(fmt,'save');},
   repShare:function(){
     form.innerHTML='<h3>'+t('مشاركة التقرير')+'</h3><p class="s" style="margin:0">'+t('اختر صيغة الملف')+'</p><div style="display:flex;flex-direction:column;gap:8px">'+
@@ -1017,6 +1021,114 @@ var ACT={
   },
   wipe:function(){ask(t('مسح كل البيانات؟ لا يمكن التراجع عن هذا.'),function(){var l=S.settings.lang;mem=null;try{localStorage.removeItem(KEY);}catch(e){}S=load();S.settings.lang=l;applyLang();tab='today';sub=null;setTimeout(function(){startWizard(false);},50);},t('مسح'));}
 };
+/* =================== report assistant (rule-based, reads only the patient's own data) =================== */
+var botLog=[];
+function botData(){
+  var sel=repSel(),r=buildReport(sel.days,sel.end),per={},missedL=[],skipL=[],missT={};
+  r.days.forEach(function(d){d.rows.forEach(function(x){
+    var n=x.m.name,o=per[n]=per[n]||{taken:0,missed:0,skipped:0,snz:0};
+    o.snz+=x.n||0;
+    if(x.st==='taken')o.taken++;
+    else if(x.st==='missed'){o.missed++;missedL.push({n:n,k:d.k,time:x.time});missT[x.time]=(missT[x.time]||0)+1;}
+    else if(x.st==='skipped'){o.skipped++;skipL.push({n:n,k:d.k});}
+  });});
+  var from=new Date(sel.end);from.setDate(from.getDate()-sel.days+1);from.setHours(0,0,0,0);var to=new Date(sel.end);to.setHours(23,59,59,999);
+  var vit=S.vitals.filter(function(v){return v.ts>=from.getTime()&&v.ts<=to.getTime();}).sort(function(a,b){return a.ts-b.ts;});
+  return {sel:sel,r:r,per:per,missedL:missedL,skipL:skipL,missT:missT,vit:vit,cond:(S.profile.cond||[])};
+}
+function shortDay(k){return fmtDateObj(new Date(k+'T12:00'),{weekday:'long',day:'numeric',month:'long'});}
+function botDoses(D){
+  var r=D.r,o=[];
+  if(!S.meds.length)return [{t:t('لا توجد أدوية مسجّلة في التطبيق بعد.')}];
+  if(!r.due)return [{t:t('لم يحن وقت أي جرعة في هذه المدة بعد.')}];
+  var pct=Math.round(r.taken/r.due*100);
+  o.push({t:t('في {0}: حان وقت {1} جرعة، وأكّدت أخذ {2} منها ({3}).',D.sel.label,r.due,r.taken,pct+'%')});
+  if(pct>=90)o.push({l:'ok',t:t('التزامك بالأدوية ممتاز، أحسنت.')});
+  else if(pct>=70)o.push({t:t('التزامك جيد، ويمكن أن يكون أفضل.')});
+  else o.push({l:'warn',t:t('التزامك بالأدوية منخفض، وهذا قد يقلّل فائدة العلاج.')});
+  if(r.snoozedTimes){
+    var top=Object.keys(D.per).sort(function(a,b){return D.per[b].snz-D.per[a].snz;})[0];
+    o.push({t:t('أجّلت التذكير {0} مرة.',r.snoozedTimes)+(top&&D.per[top].snz?' '+t('أكثر دواء أجّلته: {0} ({1} مرة).',top,D.per[top].snz):'')});
+  }
+  if(D.skipL.length)o.push({l:'warn',t:t('أوقفت تنبيه {0} جرعة: {1}.',D.skipL.length,D.skipL.slice(0,5).map(function(x){return x.n+' ('+shortDay(x.k)+')';}).join(sep()))});
+  if(D.missedL.length)o.push({l:'warn',t:t('فاتتك {0} جرعة دون تسجيل: {1}.',D.missedL.length,D.missedL.slice(-5).map(function(x){return x.n+' ('+shortDay(x.k)+')';}).join(sep()))});
+  if(!D.skipL.length&&!D.missedL.length)o.push({l:'ok',t:t('لم تفتك أي جرعة في هذه المدة.')});
+  return o;
+}
+function botVitals(D){
+  var o=[],by={};
+  D.vit.forEach(function(v){(by[v.type]=by[v.type]||[]).push(v);});
+  if(!D.vit.length)return [{t:t('لم تسجّل أي قياس في هذه المدة.')}];
+  if(by.bp){var l=by.bp,hi=0,lo=0,sev=null,mid=0;
+    l.forEach(function(v){var p=String(v.value).split('/'),s=+p[0],d=+p[1],st=bpStatus(v.value);if(st==='مرتفع')hi++;else if(st==='منخفض')lo++;else if(st==='أعلى من الطبيعي قليلاً')mid++;if(s>=180||d>=120)sev=v;});
+    var last=l[l.length-1];
+    if(sev)o.push({l:'danger',t:t('سجّلت ضغطاً مرتفعاً جداً ({0}) في {1}. هذا يحتاج انتباهاً سريعاً: إذا كان معه صداع شديد أو ألم في الصدر أو ضيق في التنفّس أو ضعف مفاجئ، اطلب مساعدة طبية فوراً.',sev.value,shortDay(dayKey(new Date(sev.ts))))});
+    if(hi)o.push({l:'warn',t:t('ضغطك كان مرتفعاً في {0} من {1} قراءة (آخر قراءة {2}). راجع طبيبك.',hi,l.length,last.value)});
+    if(lo)o.push({l:'warn',t:t('ضغطك كان منخفضاً في {0} من {1} قراءة. راجع طبيبك.',lo,l.length)});
+    if(!hi&&!lo&&mid)o.push({t:t('ضغطك قريب من الحد الأعلى في {0} قراءة. تابع قياسه.',mid)});
+    if(!hi&&!lo&&!mid)o.push({l:'ok',t:t('ضغطك كان طبيعياً في كل القراءات ({0}). آخر قراءة {1}.',l.length,last.value)});
+  }
+  if(by.sugar){var l2=by.sugar,h2=0,lw=0,sv=null;
+    l2.forEach(function(v){var x=+v.value;if(x>180)h2++;if(x<70)lw++;if(x<54||x>300)sv=v;});
+    var ls=l2[l2.length-1];
+    if(sv)o.push({l:'danger',t:t('سجّلت قراءة سكر خطيرة ({0}) في {1}. إذا تكررت أو شعرت بدوخة أو تعرّق أو تشوّش، اطلب مساعدة طبية فوراً.',sv.value,shortDay(dayKey(new Date(sv.ts))))});
+    if(h2)o.push({l:'warn',t:t('السكر كان مرتفعاً في {0} من {1} قراءة (آخر قراءة {2}). راجع طبيبك.',h2,l2.length,ls.value)});
+    if(lw)o.push({l:'warn',t:t('السكر كان منخفضاً في {0} من {1} قراءة. انخفاض السكر يحتاج انتباهاً، راجع طبيبك.',lw,l2.length)});
+    if(!h2&&!lw)o.push({l:'ok',t:t('السكر كان ضمن المعتاد في كل القراءات ({0}). آخر قراءة {1}.',l2.length,ls.value)});
+  }
+  if(by.temp){var l3=by.temp,mx=Math.max.apply(null,l3.map(function(v){return +String(v.value).replace(',','.')||0;})),mn=Math.min.apply(null,l3.map(function(v){return +String(v.value).replace(',','.')||99;}));
+    if(mx>=39.5)o.push({l:'danger',t:t('سجّلت حرارة مرتفعة جداً ({0}). إذا استمرت، راجع طبيباً اليوم.',mx)});
+    else if(mx>=38)o.push({l:'warn',t:t('سجّلت حرارة مرتفعة ({0}). إذا استمرت أكثر من يومين، راجع طبيبك.',mx)});
+    else if(mn<35)o.push({l:'warn',t:t('سجّلت حرارة منخفضة ({0}). راجع طبيبك.',mn)});
+    else o.push({l:'ok',t:t('حرارتك كانت طبيعية ({0} قراءة).',l3.length)});
+  }
+  if(by.weight){var l4=by.weight,a=parseFloat(l4[0].value),b=parseFloat(l4[l4.length-1].value);
+    if(l4.length>1&&!isNaN(a)&&!isNaN(b)){var df=Math.round((b-a)*10)/10;o.push({t:df===0?t('وزنك لم يتغيّر في هذه المدة ({0} كغ).',b):(df>0?t('زاد وزنك {0} كغ في هذه المدة (من {1} إلى {2}).',df,a,b):t('نقص وزنك {0} كغ في هذه المدة (من {1} إلى {2}).',-df,a,b))});}
+    else o.push({t:t('آخر وزن سجّلته: {0} كغ.',l4[l4.length-1].value)});
+  }
+  return o;
+}
+function botTips(D){
+  var o=[],r=D.r,by={};D.vit.forEach(function(v){by[v.type]=1;});
+  if(D.missedL.length){
+    if(window.Android&&!S.settings.alarm)o.push({t:t('اختر «منبّه» في «شكل التنبيه» من الإعدادات حتى لا تفوتك الجرعات.')});
+    var tm=Object.keys(D.missT).sort(function(a,b){return D.missT[b]-D.missT[a];})[0];
+    if(tm&&D.missT[tm]>=2)o.push({t:t('أغلب الجرعات التي فاتتك في وقت {0}. اجعل هاتفك قريباً منك في هذا الوقت.',fmtTime(tm))});
+  }
+  if(r.snoozedTimes>=3)o.push({t:t('تؤجّل التذكير كثيراً. إذا كان وقت الجرعة غير مناسب لك، اسأل طبيبك أو الصيدلي إن كان يمكن تغيير موعدها.')});
+  if(D.skipL.length)o.push({t:t('إذا أوقفت دواءً لسبب ما (مثل أعراض مزعجة)، أخبر طبيبك قبل أن تتركه.')});
+  if(D.cond.indexOf('diabetes')>=0&&!by.sugar)o.push({t:t('في ملفك أنك مصاب بالسكري، ولم تسجّل قياس سكر في هذه المدة. سجّله بانتظام.')});
+  if(D.cond.indexOf('bp')>=0&&!by.bp)o.push({t:t('في ملفك أنك مصاب بارتفاع الضغط، ولم تسجّل قياس ضغط في هذه المدة. سجّله بانتظام.')});
+  var warn=botVitals(D).some(function(x){return x.l==='warn'||x.l==='danger';});
+  var ap=upcomingAppts()[0];
+  if(ap)o.push({t:t('موعدك القادم مع {0} في {1}. نزّل التقرير PDF وخذه معك.',ap.doctor,fmtDate(ap.date))});
+  else if(warn)o.push({t:t('عند زيارة الطبيب، نزّل التقرير PDF وخذه معك، ففيه كل قراءاتك وجرعاتك.')});
+  if(!o.length)o.push({l:'ok',t:t('بياناتك في هذه المدة جيدة، استمر هكذا.')});
+  return o;
+}
+function botSummary(D){
+  var o=[{t:t('هذا شرح تقريرك: {0}.',D.sel.label)}];
+  var ds=botDoses(D);o.push(ds[0]);if(ds[1])o.push(ds[1]);
+  botVitals(D).forEach(function(x){if(x.l)o.push(x);});
+  var tp=botTips(D);if(tp.length&&tp[0].l!=='ok')o.push({t:t('عندي {0} نصيحة لك من بياناتك. اضغط «نصائح لي».',tp.length)});
+  return o;
+}
+var BOTQ=[['summary','ملخص التقرير'],['doses','الجرعات'],['vitals','القياسات'],['tips','نصائح لي']];
+function botAsk(q){
+  var D=botData(),f={summary:botSummary,doses:botDoses,vitals:botVitals,tips:botTips}[q];
+  botLog.push({me:1,t:t(BOTQ.filter(function(x){return x[0]===q;})[0][1])});
+  f(D).forEach(function(m){botLog.push(m);});
+}
+function vBot(){
+  var h='<section class="card bot-note"><p class="s" style="margin:0">'+t('أنا أقرأ بياناتك المسجّلة فقط وأشرحها لك. لا أشخّص الأمراض ولا أغيّر الأدوية أو الجرعات.')+'</p></section><div class="chat">';
+  botLog.forEach(function(m){
+    if(m.me)h+='<div class="bub me">'+esc(m.t)+'</div>';
+    else h+='<div class="bub bot'+(m.l?' '+m.l:'')+'">'+(m.l==='danger'?'<b>'+t('تنبيه مهم')+'</b><br>':'')+esc(m.t)+'</div>';
+  });
+  h+='</div><div class="botq">'+BOTQ.map(function(x){return '<button type="button" class="chip" data-act="botQ" data-id="'+x[0]+'">'+t(x[1])+'</button>';}).join('')+'</div>';
+  return h;
+}
+
 /* =================== report files =================== */
 function reportBlocks(){
   var sel=repSel(),r=buildReport(sel.days,sel.end),p=S.profile,B=[];

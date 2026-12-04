@@ -162,6 +162,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .fsrow{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .fsrow button{min-height:52px;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;font-family:inherit;font-size:calc(15px*var(--fs,1));cursor:pointer}
 .fsrow button[aria-pressed="true"]{border:2px solid var(--ink);font-weight:700}
+.botcta{display:flex;align-items:center;gap:12px;width:100%;font-family:inherit;color:var(--ink);cursor:pointer}
+.chat{display:flex;flex-direction:column;gap:10px}
+.bub{max-width:86%;padding:10px 14px;border-radius:16px;line-height:1.6;font-size:calc(15px*var(--fs,1))}
+.bub.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-start-start-radius:4px}
+.bub.me{align-self:flex-end;background:var(--brand);color:var(--on-brand);border-start-end-radius:4px}
+.bub.ok{border-color:#B9DEC8;background:#EEF8F2}.bub.warn{border-color:#F2D3B3;background:var(--warn-bg)}.bub.danger{border-color:#EBB4AE;background:var(--danger-soft)}.bub.danger b{color:var(--danger)}
+[data-theme="dark"] .bub.ok{border-color:#244534;background:#162D22}
+.botq{display:flex;flex-wrap:wrap;gap:8px;margin-top:4px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [dir="ltr"] .flip{transform:scaleX(-1)}
 </style>
