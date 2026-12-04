@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='3.0';
+var KEY='health-app-v1',mem=null,VERSION='3.1';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -342,7 +342,6 @@ function vToday(){
       yc('meds',I.clock,'orange',t('جرعات متبقية'),left,'')+
       '</div>';
   }
-  if(S.meds.length||S.vitals.length)h+=vBotToday();
   var next=nextSlot();
   if(next){
     var late=!next.snoozed&&next.time<=nowHM();
@@ -717,6 +716,13 @@ function render(){
   v.innerHTML=sub==='bot'?vBot():sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
   var title=sub==='bot'?t('المساعد الصحي'):sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
   document.getElementById('title').textContent=title;
+  var fab=document.getElementById('botFab');
+  if(tab==='today'&&!sub&&(S.meds.length||S.vitals.length||S.appts.length)){
+    if(!fab){fab=document.createElement('button');fab.id='botFab';fab.type='button';fab.className='botfab';fab.setAttribute('data-act','botPop');document.body.appendChild(fab);}
+    var bm=botTodayMsgs(),nw=bm.filter(function(m){return m.l==='warn'||m.l==='danger';}).length;
+    fab.setAttribute('aria-label',t('رسائل المساعد'));
+    fab.innerHTML=I.bot+(nw?'<span class="fbadge'+(bm.some(function(m){return m.l==='danger';})?' red':'')+'">'+nw+'</span>':'');
+  }else if(fab)fab.remove();
   document.getElementById('subtitle').textContent=sub==='bot'?t('يشرح تقريرك: {0}',repSel().label):sub==='profile'?t('ملفك الطبي'):(tab==='today'?fmtDateObj(now,{weekday:'long',day:'numeric',month:'long',year:'numeric'}):t(SUBT[tab]));
   document.querySelectorAll('#tabsIn button').forEach(function(b){if(b.dataset.tab===tab&&!sub)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
 }
@@ -1022,7 +1028,13 @@ var ACT={
   editProfile:function(){startWizard(true);},
   startWizard:function(){startWizard(false);},
   moreHist:function(){histDays+=14;render();},
-  openBotToday:function(){repDay=null;repDays=1;botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
+  botPop:function(){
+    form.innerHTML='<div class="hd2" style="margin-bottom:12px"><span class="isq teal">'+I.bot+'</span><h3 style="margin:0">'+t('رسائل المساعد')+'</h3></div><div class="chat botbox">'+
+      botTodayMsgs().map(function(m){return '<div class="bub bot'+(m.l?' '+m.l:'')+'">'+(m.l==='danger'?'<b>'+t('تنبيه مهم')+'</b><br>':'')+esc(m.t)+'</div>';}).join('')+
+      '</div><div class="actions"><button class="btn" type="button" data-act="openBotToday">'+t('شرح أكثر')+'</button><button class="btn soft" type="button" data-close="1">'+t('إغلاق')+'</button></div>';
+    onSubmit=null;openDlg();
+  },
+  openBotToday:function(){closeDlg();repDay=null;repDays=1;botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
   openBot:function(){botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
   botQ:function(q){botAsk(q);render();setTimeout(function(){window.scrollTo(0,document.body.scrollHeight);},30);},
   repSave:function(fmt){repExport(fmt,'save');},
