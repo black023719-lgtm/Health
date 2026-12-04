@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.2';
+var KEY='health-app-v1',mem=null,VERSION='2.3';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -90,7 +90,7 @@ var FORMS={
 var UNITS=['ملغ','غ','ميكروغرام','مل','وحدة','٪'];
 var TYPES={bp:{name:'ضغط الدم',unit:'ملم زئبق'},sugar:{name:'السكر',unit:'ملغ/دل'},weight:{name:'الوزن',unit:'كغ'},temp:{name:'الحرارة',unit:'°م'}};
 var BLOOD=['','A+','A-','B+','B-','AB+','AB-','O+','O-'];
-var tab='today',vType='bp',medSeg='meds',repDays=7,histDays=14,histFilter='all',sub=null;
+var repDay=null,tab='today',vType='bp',medSeg='meds',repDays=7,histDays=14,histFilter='all',sub=null;
 
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function pad(n){return (n<10?'0':'')+n;}
@@ -194,6 +194,8 @@ var I={
   sun:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>',
   hist:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>',
   gear:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>',
+  doc:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5"/><path d="M12 11v6"/><path d="M9.5 14.5 12 17l2.5-2.5"/></svg>',
+  share:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4"/><path d="m15.4 6.5-6.8 4"/></svg>',
   user:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4"/><path d="M4 21c1-4 4-6 8-6s7 2 8 6"/></svg>',
   db:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>',
   plus:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
@@ -312,7 +314,13 @@ function vToday(){
   var k=todayKey(),day=dayStatus(k),a=upcomingAppts()[0],h='';
   var c={taken:0,skipped:0,missed:0,snoozed:0,upcoming:0,due:0};
   day.forEach(function(x){c[x.st]++;});
-  var total=day.length;
+  var total=day.length,pf=S.profile;
+  if(pf.name||pf.photo){
+    var pinfo=[age(pf.birth),pf.blood?'\u2066'+pf.blood+'\u2069':'',condList(pf).slice(0,2).join(sep())].filter(Boolean).map(esc).join(' · ');
+    h+='<section class="card pcard"><button type="button" class="pav" data-act="profPhoto" aria-label="'+t(pf.photo?'تغيير صورة المريض':'إضافة صورة المريض')+'">'+avatarHtml(58)+(pf.photo?'':'<span class="pcam">'+I.cam+'</span>')+'</button>'+
+       '<button type="button" class="pinfo" data-act="openProfile"><span class="t" style="display:block;font-size:17px">'+esc(pf.name||t('ملفي'))+'</span><span class="s" style="display:block">'+(pinfo||t('الملف الشخصي'))+'</span></button>'+
+       '<button type="button" class="icon-btn" data-act="openProfile" aria-label="'+t('الملف الشخصي')+'">'+chev(true)+'</button></section>';
+  }
   if(!S.meds.length){
     h+='<section class="hero"><p class="k">'+t('ابدأ من هنا')+'</p><h2>'+t('أضف أدويتك')+'</h2><p>'+t('ليذكّرك التطبيق بمواعيدها كل يوم ويتابع التزامك.')+'</p>'+
        '<button class="btn light block" style="margin-top:12px" data-act="addMed">'+t('إضافة دواء')+'</button></section>';
@@ -507,8 +515,12 @@ function vHistory(){
 }
 
 /* =================== REPORT =================== */
-function buildReport(days){
-  var now=new Date(),out={days:[],due:0,taken:0,missed:0,skipped:0,snoozedTimes:0,vitals:{}};
+function repSel(){
+  if(repDay)return {days:1,end:new Date(repDay+'T12:00'),label:fmtDate(repDay),single:true};
+  return {days:repDays,end:new Date(),label:repDays===1?t('اليوم'):repDays===7?t('آخر 7 أيام'):t('آخر 30 يوماً'),single:repDays===1};
+}
+function buildReport(days,end){
+  var now=end||new Date(),out={days:[],due:0,taken:0,missed:0,skipped:0,snoozedTimes:0,vitals:{}};
   for(var i=0;i<days;i++){
     var d=new Date(now);d.setDate(now.getDate()-i);
     var k=dayKey(d),rows=dayStatus(k);
@@ -521,8 +533,9 @@ function buildReport(days){
     out.days.push({k:k,rows:rows});
   }
   var from=new Date(now);from.setDate(now.getDate()-days+1);from.setHours(0,0,0,0);
+  var to=new Date(now);to.setHours(23,59,59,999);
   Object.keys(TYPES).forEach(function(ty){
-    var l=S.vitals.filter(function(v){return v.type===ty&&v.ts>=from.getTime();});
+    var l=S.vitals.filter(function(v){return v.type===ty&&v.ts>=from.getTime()&&v.ts<=to.getTime();});
     if(!l.length)return;
     var nums=l.map(function(v){return parseFloat(String(v.value).split('/')[0]);}).filter(function(x){return !isNaN(x);});
     var dia=ty==='bp'?l.map(function(v){return parseFloat(String(v.value).split('/')[1]);}).filter(function(x){return !isNaN(x);}):[];
@@ -531,10 +544,16 @@ function buildReport(days){
   });
   return out;
 }
+function dayDot(k){var c=dayStatus(k).filter(function(x){return x.st==='taken'||x.st==='skipped'||x.st==='missed';});if(!c.length)return 'var(--line)';var p=c.filter(function(x){return x.st==='taken';}).length/c.length;return p===1?'var(--brand)':(p>=.5?'#C98A2E':'var(--danger)');}
 function vReport(){
-  var r=buildReport(repDays),h='<div class="chips" role="group">';
-  [[1,'اليوم'],[7,'آخر 7 أيام'],[30,'آخر 30 يوماً']].forEach(function(p){h+='<button class="chip" aria-pressed="'+(repDays===p[0])+'" data-rep="'+p[0]+'">'+t(p[1])+'</button>';});
+  var sel=repSel(),r=buildReport(sel.days,sel.end),h='<div class="chips" role="group">';
+  [[1,'اليوم'],[7,'آخر 7 أيام'],[30,'آخر 30 يوماً']].forEach(function(p){h+='<button class="chip" aria-pressed="'+(!repDay&&repDays===p[0])+'" data-rep="'+p[0]+'">'+t(p[1])+'</button>';});
   h+='</div>';
+  h+='<p class="s" style="margin:4px 0 -4px">'+t('اختر يوماً لعرض تقريره')+'</p><div class="dstrip" role="group">';
+  for(var di=6;di>=0;di--){var dd=new Date();dd.setDate(dd.getDate()-di);var dk=dayKey(dd),on=repDay===dk||(!repDay&&repDays===1&&di===0);
+    h+='<button type="button" class="dbtn" data-rday="'+dk+'" aria-pressed="'+on+'" aria-label="'+esc(fmtDate(dk))+'"><small>'+esc(fmtDateObj(dd,{weekday:'short'}))+'</small><b>'+dd.getDate()+'</b><i style="background:'+dayDot(dk)+'"></i></button>';}
+  h+='</div>';
+  if(repDay)h+='<p class="t" style="margin:0">'+esc(sel.label)+'</p>';
   if(!S.meds.length&&!S.vitals.length)return h+'<section class="card"><p class="empty">'+t('سيظهر هنا تقرير بالأدوية التي أخذتها والقياسات التي سجّلتها.')+'</p></section>';
   var pct=r.due?Math.round(r.taken/r.due*100):null;
   h+='<section class="hero"><p class="k">'+t('الالتزام بالأدوية')+'</p><p class="big"><span dir="ltr">'+(pct==null?'—':pct+'%')+'</span></p><p>'+(r.due?t('أكّدت أخذ {0} من {1} جرعة حان وقتها',r.taken,r.due):t('لم يحن وقت أي جرعة بعد'))+'</p>'+
@@ -543,15 +562,23 @@ function vReport(){
      '<div class="card stat"><span class="s" style="margin:0">'+t('أجّلتها')+'</span><b>'+r.snoozedTimes+' <small class="s" style="font-weight:400">'+t('مرة')+'</small></b></div>'+
      '<div class="card stat"><span class="s" style="margin:0">'+t('أوقفت تنبيهها')+'</span><b style="color:'+(r.skipped?'var(--warn)':'inherit')+'">'+r.skipped+'</b></div>'+
      '<div class="card stat"><span class="s" style="margin:0">'+t('فاتت دون تسجيل')+'</span><b style="color:'+(r.missed?'var(--danger)':'inherit')+'">'+r.missed+'</b></div></div>';
-  if(repDays>1&&S.meds.length){
+  if(!sel.single&&S.meds.length){
     var days=r.days.slice(0,Math.min(repDays,14)).reverse();
     h+='<section class="card"><p class="t">'+t('الالتزام يوماً بيوم')+'</p><div class="chart" style="grid-template-columns:repeat('+days.length+',minmax(0,1fr))" role="img">';
     days.forEach(function(d){var c=d.rows.filter(function(x){return x.st==='taken'||x.st==='skipped'||x.st==='missed';});var p=c.length?c.filter(function(x){return x.st==='taken';}).length/c.length:0;var dd=new Date(d.k+'T12:00');
       h+='<div class="c"><div class="b" style="height:'+Math.max(4,Math.round(p*100))+'%;background:'+(c.length?(p===1?'var(--brand)':(p>=.5?'#C98A2E':'var(--danger)')):'var(--line)')+'"></div><span>'+dd.getDate()+'</span></div>';});
     h+='</div></section>';
   }
+  if(sel.single){
+    var d0=r.days[0],vit0=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===d0.k;});
+    h+='<h2 class="sec">'+t('تفاصيل اليوم')+'</h2><section class="card list">';
+    if(!d0.rows.length&&!vit0.length)h+='<p class="empty" style="margin:0">'+t('لا توجد جرعات أو قياسات في هذا اليوم')+'</p>';
+    d0.rows.forEach(function(x){h+='<div class="row">'+thumb(x.m)+'<div class="grow"><p class="t">'+esc(x.m.name)+'</p><p class="s">'+esc(fmtTime(x.time))+' · '+esc(doseText(x.m))+(x.st==='taken'&&typeof x.at==='number'?' · '+t('أُخذت {0}',esc(fmtClock(x.at))):'')+'</p></div>'+statusPill(x)+'</div>';});
+    vit0.forEach(function(v){h+='<div class="row"><div class="grow"><p class="t">'+t(TYPES[v.type].name)+'</p><p class="s">'+esc(fmtClock(v.ts))+'</p></div><p class="t">'+esc(v.value)+' <span class="s">'+t(TYPES[v.type].unit)+'</span></p></div>';});
+    h+='</section>';
+  }
   var vk=Object.keys(r.vitals);
-  if(vk.length){
+  if(vk.length&&!sel.single){
     h+='<h2 class="sec">'+t('القياسات في هذه المدة')+'</h2><section class="card list">';
     vk.forEach(function(ty){
       var v=r.vitals[ty],avg=ty==='bp'&&v.avgD!=null?Math.round(v.avg)+'/'+Math.round(v.avgD):v.avg,st=vitalStatus(ty,v.last.value);
@@ -560,13 +587,17 @@ function vReport(){
     });
     h+='</section>';
   }
-  h+='<button class="btn soft block" data-act="copyReport">'+t('نسخ التقرير كنص')+'</button>';
+  h+='<h2 class="sec">'+t('حفظ التقرير ومشاركته')+'</h2><div class="grid2">'+
+     '<button class="btn soft" data-act="repSave" data-id="pdf">'+I.doc+'<span>'+t('تنزيل PDF')+'</span></button>'+
+     '<button class="btn soft" data-act="repSave" data-id="docx">'+I.doc+'<span>'+t('تنزيل Word')+'</span></button></div>'+
+     '<button class="btn block" data-act="repShare">'+I.share+'<span>'+t('مشاركة التقرير')+'</span></button>'+
+     '<button class="btn sm link block" data-act="copyReport">'+t('نسخ التقرير كنص')+'</button>';
   return h;
 }
 function reportText(){
-  var r=buildReport(repDays),p=S.profile,L=[];
+  var sel=repSel(),r=buildReport(sel.days,sel.end),p=S.profile,L=[];
   var W2={taken:t('أكّدت'),skipped:t('أوقفت التنبيه'),snoozed:t('جرعة مؤجلة'),upcoming:t('قادمة'),due:t('حان وقتها'),missed:t('فاتت')};
-  L.push('Health'+(p.name?' — '+p.name:'')+' ('+(repDays===1?t('اليوم'):repDays===7?t('آخر 7 أيام'):t('آخر 30 يوماً'))+')');
+  L.push('Health'+(p.name?' — '+p.name:'')+' ('+sel.label+')');
   var cl=condList(p),al=algList(p);if(cl.length)L.push(t('أمراض مزمنة')+': '+cl.join(sep()));if(al.length)L.push(t('حساسية')+': '+al.join(sep()));
   if(r.due)L.push(t('الالتزام بالأدوية')+': '+Math.round(r.taken/r.due*100)+'% ('+r.taken+'/'+r.due+')');
   L.push(t('أكّدت أخذها')+': '+r.taken+' · '+t('أجّلتها')+': '+r.snoozedTimes+' · '+t('أوقفت تنبيهها')+': '+r.skipped+' · '+t('فاتت دون تسجيل')+': '+r.missed);
@@ -965,6 +996,16 @@ var ACT={
   editProfile:function(){startWizard(true);},
   startWizard:function(){startWizard(false);},
   moreHist:function(){histDays+=14;render();},
+  repSave:function(fmt){repExport(fmt,'save');},
+  repShare:function(){
+    form.innerHTML='<h3>'+t('مشاركة التقرير')+'</h3><p class="s" style="margin:0">'+t('اختر صيغة الملف')+'</p><div style="display:flex;flex-direction:column;gap:8px">'+
+      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="pdf">'+I.doc+'<span>PDF</span></button>'+
+      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="docx">'+I.doc+'<span>Word</span></button>'+
+      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="txt">'+t('نص')+'</button></div>'+
+      '<div class="actions"><button class="btn soft" type="button" data-close="1">'+t('إلغاء')+'</button></div>';
+    onSubmit=null;openDlg();
+  },
+  repShareFmt:function(fmt){closeDlg();repExport(fmt,'share');},
   copyReport:function(){copyText(reportText(),t('تم نسخ التقرير'));},
   backup:function(){copyText(JSON.stringify(S),t('تم نسخ النسخة الاحتياطية، احفظها في مكان آمن'));},
   restore:function(){
@@ -974,6 +1015,126 @@ var ACT={
   },
   wipe:function(){ask(t('مسح كل البيانات؟ لا يمكن التراجع عن هذا.'),function(){var l=S.settings.lang;mem=null;try{localStorage.removeItem(KEY);}catch(e){}S=load();S.settings.lang=l;applyLang();tab='today';sub=null;setTimeout(function(){startWizard(false);},50);},t('مسح'));}
 };
+/* =================== report files =================== */
+function reportBlocks(){
+  var sel=repSel(),r=buildReport(sel.days,sel.end),p=S.profile,B=[];
+  function kv(a,b){if(b!==''&&b!=null)B.push({k:'kv',t:a,v:String(b)});}
+  var W2={taken:t('أكّدت'),skipped:t('أوقفت التنبيه'),snoozed:t('جرعة مؤجلة'),upcoming:t('قادمة'),due:t('حان وقتها'),missed:t('فاتت')};
+  B.push({k:'title',t:t('تقرير صحي')+' — Health'});
+  B.push({k:'sub',t:[p.name||'',sel.label,t('أُنشئ في {0}',fmtDateObj(new Date(),{day:'numeric',month:'long',year:'numeric'}))].filter(Boolean).join(' · ')});
+  B.push({k:'h',t:t('معلومات المريض')});
+  kv(t('الاسم'),p.name||'');kv(t('العمر'),age(p.birth));kv(t('الجنس'),p.gender?t(p.gender):'');kv(t('فصيلة الدم'),p.blood||'');
+  kv(t('الطول'),p.height?p.height+' '+t('سم'):'');kv(t('الوزن'),p.weight?p.weight+' '+t('كغ'):'');
+  var cl=condList(p),al=algList(p);kv(t('أمراض مزمنة'),cl.join(sep()));kv(t('حساسية'),al.join(sep()));
+  B.push({k:'h',t:t('الالتزام بالأدوية')});
+  kv(t('نسبة الالتزام'),r.due?Math.round(r.taken/r.due*100)+'% ('+r.taken+'/'+r.due+')':'—');
+  kv(t('أكّدت أخذها'),r.taken);kv(t('أجّلتها'),r.snoozedTimes);kv(t('أوقفت تنبيهها'),r.skipped);kv(t('فاتت دون تسجيل'),r.missed);
+  if(S.meds.length){B.push({k:'h',t:t('الأدوية الحالية')});S.meds.forEach(function(m){B.push({k:'li',t:m.name+' — '+doseText(m)+' · '+fmtTime(m.time)});});}
+  var vk=Object.keys(r.vitals);
+  if(vk.length){B.push({k:'h',t:sel.single?t('القياسات'):t('القياسات في هذه المدة')});vk.forEach(function(ty){var v=r.vitals[ty],avg=ty==='bp'&&v.avgD!=null?Math.round(v.avg)+'/'+Math.round(v.avgD):v.avg;
+    B.push({k:'li',t:t(TYPES[ty].name)+': '+t('آخر قراءة')+' '+v.last.value+' '+t(TYPES[ty].unit)+' · '+t('{0} قراءة · المتوسط {1} {2}',v.count,avg,t(TYPES[ty].unit))});});}
+  B.push({k:'h',t:sel.single?t('تفاصيل اليوم'):t('التفاصيل يوماً بيوم')});
+  var any=false;
+  r.days.forEach(function(d){
+    var vit=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===d.k;});
+    if(!d.rows.length&&!vit.length)return;any=true;
+    if(!sel.single)B.push({k:'h3',t:fmtDate(d.k)});
+    d.rows.forEach(function(x){B.push({k:'li',t:x.m.name+' ('+fmtTime(x.time)+'): '+W2[x.st]+(x.st==='taken'&&typeof x.at==='number'?' '+fmtClock(x.at):'')+(x.n?' · '+t('أُجّلت {0}',timesTxt(x.n)):'')});});
+    vit.forEach(function(v){B.push({k:'li',t:t(TYPES[v.type].name)+': '+v.value+' '+t(TYPES[v.type].unit)+' · '+fmtClock(v.ts)});});
+  });
+  if(!any)B.push({k:'p',t:t('لا توجد جرعات أو قياسات في هذا اليوم')});
+  return B;
+}
+function repFileName(ext){var sel=repSel(),d=repDay||todayKey();return 'Health-report-'+(sel.single?d:(repDays+'d-'+d))+'.'+ext;}
+function xe(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
+function makeDocx(B){
+  var rtl=lang==='ar';
+  function run(txt,o){o=o||{};return '<w:r><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/>'+(o.b?'<w:b/><w:bCs/>':'')+(o.c?'<w:color w:val="'+o.c+'"/>':'')+'<w:sz w:val="'+(o.sz||22)+'"/><w:szCs w:val="'+(o.sz||22)+'"/>'+(rtl?'<w:rtl/>':'')+'</w:rPr><w:t xml:space="preserve">'+xe(txt)+'</w:t></w:r>';}
+  function para(runs,o){o=o||{};return '<w:p><w:pPr>'+(o.shd?'<w:shd w:val="clear" w:color="auto" w:fill="'+o.shd+'"/>':'')+(o.bdr?'<w:pBdr><w:bottom w:val="single" w:sz="6" w:space="2" w:color="DCE4E2"/></w:pBdr>':'')+(o.pt?'<w:pBdr><w:top w:val="single" w:sz="48" w:space="4" w:color="0F5E59"/></w:pBdr>':'')+(o.pb?'<w:pBdr><w:bottom w:val="single" w:sz="48" w:space="4" w:color="0F5E59"/></w:pBdr>':'')+'<w:spacing w:before="'+(o.bf||0)+'" w:after="'+(o.af==null?60:o.af)+'"/>'+(o.ind?'<w:ind w:start="'+o.ind+'"/>':'')+(rtl?'<w:bidi/>':'')+'</w:pPr>'+runs+'</w:p>';}
+  var body='';
+  B.forEach(function(b){
+    if(b.k==='title')body+=para(run(b.t,{b:1,c:'FFFFFF',sz:40}),{shd:'0F5E59',bf:0,af:0,pt:1});
+    else if(b.k==='sub')body+=para(run(b.t,{c:'FFFFFF',sz:21}),{shd:'0F5E59',af:300,pb:1});
+    else if(b.k==='h')body+=para(run(b.t,{b:1,c:'0F5E59',sz:28}),{bdr:1,bf:280,af:100});
+    else if(b.k==='h3')body+=para(run(b.t,{b:1,sz:23}),{bf:160,af:60});
+    else if(b.k==='kv')body+=para(run(b.t+': ',{c:'53625F'})+run(b.v,{b:1}),{});
+    else if(b.k==='li')body+=para(run('•  ',{c:'0F5E59',b:1})+run(b.t),{ind:240});
+    else body+=para(run(b.t),{});
+  });
+  var doc='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>'+body+
+    '<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1000" w:right="1000" w:bottom="1000" w:left="1000" w:header="500" w:footer="500" w:gutter="0"/>'+(rtl?'<w:bidi/>':'')+'</w:sectPr></w:body></w:document>';
+  var ct='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>';
+  var rels='<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>';
+  return zipStore([['[Content_Types].xml',ct],['_rels/.rels',rels],['word/document.xml',doc]]);
+}
+var CRCT=null;
+function crc32(u){if(!CRCT){CRCT=[];for(var n=0;n<256;n++){var c=n;for(var k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;CRCT[n]=c>>>0;}}var c=0xFFFFFFFF;for(var i=0;i<u.length;i++)c=CRCT[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipStore(files){
+  var enc=new TextEncoder(),parts=[],cen=[],off=0;
+  function u16(n){return [n&255,(n>>>8)&255];}function u32(n){return [n&255,(n>>>8)&255,(n>>>16)&255,(n>>>24)&255];}
+  files.forEach(function(f){
+    var nm=enc.encode(f[0]),data=enc.encode(f[1]),crc=crc32(data);
+    var lh=[].concat(u32(0x04034b50),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0));
+    parts.push(new Uint8Array(lh),nm,data);
+    cen.push(new Uint8Array([].concat(u32(0x02014b50),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0x21),u32(crc),u32(data.length),u32(data.length),u16(nm.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(off))),nm);
+    off+=lh.length+nm.length+data.length;
+  });
+  var cs=0;cen.forEach(function(x){cs+=x.length;});
+  var end=new Uint8Array([].concat(u32(0x06054b50),u16(0),u16(0),u16(files.length),u16(files.length),u32(cs),u32(off),u16(0)));
+  var all=parts.concat(cen,[end]),len=0;all.forEach(function(x){len+=x.length;});
+  var out=new Uint8Array(len),p=0;all.forEach(function(x){out.set(x,p);p+=x.length;});return out;
+}
+function b64(u){var s='';for(var i=0;i<u.length;i+=0x8000)s+=String.fromCharCode.apply(null,u.subarray(i,i+0x8000));return btoa(s);}
+function reportHtml(B){
+  var rtl=lang==='ar',h='<!DOCTYPE html><html lang="'+lang+'" dir="'+(rtl?'rtl':'ltr')+'"><head><meta charset="utf-8"><title>'+xe(repFileName('pdf'))+'</title><style>@page{size:A4;margin:16mm}body{font-family:system-ui,Arial,sans-serif;color:#10201E;font-size:11pt;margin:0}'+
+    '.hd{background:#0F5E59;color:#fff;padding:18px 20px;border-radius:10px;margin-bottom:10px;-webkit-print-color-adjust:exact;print-color-adjust:exact}.hd h1{margin:0 0 6px;font-size:20pt}.hd p{margin:0;color:#CFE6E3}'+
+    'h2{color:#0F5E59;font-size:13pt;border-bottom:1px solid #DCE4E2;padding-bottom:4px;margin:18px 0 6px}h3{font-size:11.5pt;margin:12px 0 4px}.kv{display:flex;justify-content:space-between;border-bottom:1px solid #EEF1F0;padding:4px 0}.kv span{color:#53625F}ul{margin:0;padding-inline-start:18px}li{margin:3px 0}li::marker{color:#0F5E59}</style></head><body>';
+  var t1='',t2='',inUl=false;B.forEach(function(b){if(b.k==='title')t1=b.t;if(b.k==='sub')t2=b.t;});
+  h+='<div class="hd"><h1>'+xe(t1)+'</h1><p>'+xe(t2)+'</p></div>';
+  B.forEach(function(b){
+    if(b.k==='title'||b.k==='sub')return;
+    if(b.k!=='li'&&inUl){h+='</ul>';inUl=false;}
+    if(b.k==='h')h+='<h2>'+xe(b.t)+'</h2>';else if(b.k==='h3')h+='<h3>'+xe(b.t)+'</h3>';
+    else if(b.k==='kv')h+='<div class="kv"><span>'+xe(b.t)+'</span><b>'+xe(b.v)+'</b></div>';
+    else if(b.k==='li'){if(!inUl){h+='<ul>';inUl=true;}h+='<li>'+xe(b.t)+'</li>';}
+    else h+='<p>'+xe(b.t)+'</p>';
+  });
+  return h+(inUl?'</ul>':'')+'</body></html>';
+}
+window.onReportFile=function(what,ok){
+  if(what==='saved')toast(ok?t('تم حفظ التقرير في التنزيلات'):t('تعذّر حفظ الملف'));
+  else if(!ok)toast(what==='share'?t('تعذّرت المشاركة'):t('تعذّر فتح الملف'));
+};
+function repExport(fmt,action){
+  var B=reportBlocks(),name=repFileName(fmt);
+  if(nativeOk('reportFile')){
+    var made='';
+    try{
+      if(fmt==='pdf')made=window.Android.makePdf(JSON.stringify({rtl:lang==='ar',name:name,footer:'Health · '+repSel().label,blocks:B}));
+      else if(fmt==='docx')made=window.Android.writeFile(name,b64(makeDocx(B)));
+      else made=window.Android.writeFile(name,b64(new TextEncoder().encode(reportText())));
+    }catch(e){made='';}
+    if(!made){toast(t('تعذّر حفظ الملف'));return;}
+    window.Android.reportFile(made,action);return;
+  }
+  // browser / laptop
+  if(fmt==='pdf'){
+    var fr=document.createElement('iframe');fr.style.cssText='position:fixed;width:0;height:0;border:0;opacity:0';document.body.appendChild(fr);
+    fr.contentDocument.open();fr.contentDocument.write(reportHtml(B));fr.contentDocument.close();
+    toast(t('اختر «حفظ بتنسيق PDF» من نافذة الطباعة'));
+    setTimeout(function(){try{fr.contentWindow.focus();fr.contentWindow.print();}catch(e){}setTimeout(function(){fr.remove();},60000);},400);
+    return;
+  }
+  var blob=fmt==='docx'?new Blob([makeDocx(B)],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'}):new Blob([reportText()],{type:'text/plain'});
+  if(action==='share'){
+    try{var file=new File([blob],name,{type:blob.type});
+      if(navigator.canShare&&navigator.canShare({files:[file]})){navigator.share({files:[file],title:name}).catch(function(){});return;}}catch(e){}
+    if(fmt==='txt'&&navigator.share){navigator.share({title:name,text:reportText()}).catch(function(){});return;}
+  }
+  var a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();
+  setTimeout(function(){URL.revokeObjectURL(a.href);a.remove();},2000);
+  toast(action==='share'?t('المشاركة غير متاحة هنا، فحُفظ الملف'):t('تم تنزيل التقرير'));
+}
 function copyText(s,ok){
   if(nativeOk('copy')){try{window.Android.copy(s);toast(ok);return;}catch(e){}}
   try{navigator.clipboard.writeText(s).then(function(){toast(ok);},function(){toast(t('تعذّر النسخ'));});}catch(e){toast(t('تعذّر النسخ'));}
@@ -981,13 +1142,14 @@ function copyText(s,ok){
 
 document.addEventListener('click',function(e){
   if(e.target.closest('[data-w]'))return;
-  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-hf],[data-lang],[data-theme-set],[data-snz],[data-alarm]');
+  var b=e.target.closest('[data-act],[data-go],[data-tab],[data-vtype],[data-seg],[data-rep],[data-rday],[data-hf],[data-lang],[data-theme-set],[data-snz],[data-alarm]');
   if(!b)return;
   if(b.dataset.tab)return go(b.dataset.tab);
   if(b.dataset.go)return go(b.dataset.go);
   if(b.dataset.vtype){vType=b.dataset.vtype;return render();}
   if(b.dataset.seg){medSeg=b.dataset.seg;return render();}
-  if(b.dataset.rep){repDays=+b.dataset.rep;return render();}
+  if(b.dataset.rep){repDays=+b.dataset.rep;repDay=null;return render();}
+  if(b.dataset.rday){var tk=todayKey();if(b.dataset.rday===tk){repDay=null;repDays=1;}else repDay=(repDay===b.dataset.rday?null:b.dataset.rday);return render();}
   if(b.dataset.hf){histFilter=b.dataset.hf;return render();}
   if(b.dataset.lang){S.settings.lang=b.dataset.lang;applyLang();save();return render();}
   if(b.dataset.themeSet){S.settings.theme=b.dataset.themeSet;applyLang();save();return render();}

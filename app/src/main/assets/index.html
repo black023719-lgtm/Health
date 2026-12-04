@@ -145,6 +145,14 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 [data-theme="dark"] .ycard.c-teal{background:#16302C;border-color:#24463F}[data-theme="dark"] .ycard.c-blue{background:#172437;border-color:#25385A}[data-theme="dark"] .ycard.c-green{background:#162D22;border-color:#244534}[data-theme="dark"] .ycard.c-orange{background:#2E2216;border-color:#4A3420}[data-theme="dark"] .ycard.c-rose{background:#301A1F;border-color:#4C2A31}[data-theme="dark"] .ycard.c-yellow{background:#2A2615;border-color:#4A4122}[data-theme="dark"] .ycard.c-purple{background:#241D33;border-color:#3A2F52}
 .isq.rose{background:#FADCE1;color:#B03A4E}.isq.yellow{background:#FBEFC4;color:#8A6A00}.isq.purple{background:#E6DEF7;color:#6A4BB0}
 [data-theme="dark"] .isq.rose{background:#4A2530;color:#F2A3B0}[data-theme="dark"] .isq.yellow{background:#40371A;color:#F0D27A}[data-theme="dark"] .isq.purple{background:#352A4D;color:#C3B0F0}
+.dstrip{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px}
+.dbtn{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:12px;padding:8px 0 7px;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit;cursor:pointer;min-width:0}
+.dbtn small{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;max-width:100%}.dbtn b{font-size:16px;line-height:1.2}.dbtn i{width:6px;height:6px;border-radius:3px;display:block}
+.dbtn[aria-pressed="true"]{background:var(--brand);border-color:var(--brand);color:var(--on-brand)}.dbtn[aria-pressed="true"] small{color:var(--on-brand-2)}.dbtn[aria-pressed="true"] i{box-shadow:0 0 0 2px var(--on-brand)}
+.pcard{display:flex;align-items:center;gap:12px;padding:12px 14px}
+.pav{position:relative;border:0;background:none;padding:0;cursor:pointer;flex:none;color:inherit}
+.pcam{position:absolute;bottom:-2px;inset-inline-end:-2px;width:24px;height:24px;border-radius:12px;background:var(--brand);color:var(--on-brand);display:flex;align-items:center;justify-content:center;border:2px solid var(--card)}.pcam svg{width:13px;height:13px}
+.pinfo{flex:1;min-width:0;border:0;background:none;padding:0;text-align:start;font-family:inherit;color:inherit;cursor:pointer}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [dir="ltr"] .flip{transform:scaleX(-1)}
 </style>

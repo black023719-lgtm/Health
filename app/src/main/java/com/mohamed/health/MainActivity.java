@@ -25,6 +25,46 @@ import android.webkit.WebViewClient;
 public class MainActivity extends Activity {
     private WebView web;
     private static final int REQ_PHOTO = 7;
+    private static final int REQ_SAVE = 8;
+    private String pendingSave = null;
+
+    void shareReport(String name) {
+        try {
+            Uri u = ReportProvider.uriFor(name);
+            Intent i = new Intent(Intent.ACTION_SEND);
+            i.setType(ReportFiles.mime(name));
+            i.putExtra(Intent.EXTRA_STREAM, u);
+            i.putExtra(Intent.EXTRA_SUBJECT, name);
+            i.setClipData(ClipData.newRawUri(name, u));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(Intent.createChooser(i, Reminders.tr(this, "مشاركة التقرير", "Partager le rapport", "Share report")));
+        } catch (Exception e) { notifyJs("share", false); }
+    }
+
+    void openReport(String name) {
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(ReportProvider.uriFor(name), ReportFiles.mime(name));
+            i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+            startActivity(i);
+        } catch (Exception e) { notifyJs("open", false); }
+    }
+
+    void saveReport(String name) {
+        if (ReportFiles.saveToDownloads(this, name)) { notifyJs("saved", true); return; }
+        pendingSave = name;
+        try {
+            Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+            i.addCategory(Intent.CATEGORY_OPENABLE);
+            i.setType(ReportFiles.mime(name));
+            i.putExtra(Intent.EXTRA_TITLE, name);
+            startActivityForResult(i, REQ_SAVE);
+        } catch (Exception e) { notifyJs("saved", false); }
+    }
+
+    void notifyJs(String what, boolean ok) {
+        runOnUiThread(() -> web.evaluateJavascript("window.onReportFile && window.onReportFile('" + what + "'," + ok + ")", null));
+    }
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -92,6 +132,18 @@ public class MainActivity extends Activity {
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (requestCode == REQ_SAVE) {
+            boolean ok = false;
+            if (resultCode == RESULT_OK && data != null && data.getData() != null && pendingSave != null) {
+                try {
+                    ReportFiles.copy(new java.io.File(ReportFiles.dir(this), pendingSave), getContentResolver().openOutputStream(data.getData()));
+                    ok = true;
+                } catch (Exception ignored) { }
+                notifyJs("saved", ok);
+            }
+            pendingSave = null;
+            return;
+        }
         if (requestCode != REQ_PHOTO || resultCode != RESULT_OK || data == null) return;
         Bitmap bmp = null;
         try {
@@ -206,6 +258,21 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public void dismiss(String slotId) { Reminders.dismiss(ctx, slotId); }
+
+        @JavascriptInterface
+        public String makePdf(String json) { return ReportFiles.makePdf(ctx, json); }
+
+        @JavascriptInterface
+        public String writeFile(String name, String b64) { return ReportFiles.writeBytes(ctx, name, b64); }
+
+        @JavascriptInterface
+        public void reportFile(String name, String action) {
+            act.runOnUiThread(() -> {
+                if ("share".equals(action)) act.shareReport(name);
+                else if ("open".equals(action)) act.openReport(name);
+                else act.saveReport(name);
+            });
+        }
 
         @JavascriptInterface
         public String pullEvents() { return Reminders.pullEvents(ctx); }

@@ -33,6 +33,11 @@
             android:launchMode="singleTask"
             android:taskAffinity="com.mohamed.health.alarm"
             android:screenOrientation="portrait" />
+        <provider
+            android:name=".ReportProvider"
+            android:authorities="com.mohamed.health.reports"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver android:name=".ReminderReceiver" android:exported="false" />
         <receiver android:name=".ActionReceiver" android:exported="false" />
         <receiver android:name=".BootReceiver" android:exported="true">
