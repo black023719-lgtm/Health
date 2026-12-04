@@ -9,7 +9,7 @@ var D={
 'كل يوم: الجرعات والقياسات':['Chaque jour : doses et mesures','Every day: doses and measurements'],
 'ملخص الالتزام والقياسات':['Résumé de l’observance et des mesures','Adherence and measurements summary'],
 'اللغة والمظهر والتنبيهات':['Langue, apparence et rappels','Language, appearance and reminders'],
-'جرعات اليوم':['doses du jour','today’s doses'],'ملخص اليوم':['Résumé du jour','Today’s summary'],
+'جرعات اليوم':['Doses du jour','Today’s doses'],'ملخص اليوم':['Résumé du jour','Today’s summary'],
 'ابدأ من هنا':['Commencez ici','Start here'],'أضف أدويتك':['Ajoutez vos médicaments','Add your medicines'],
 'ليذكّرك التطبيق بمواعيدها كل يوم ويتابع التزامك.':['L’application vous rappellera chaque prise et suivra votre observance.','The app will remind you of every dose and track your adherence.'],
 'إضافة دواء':['Ajouter un médicament','Add a medicine'],
@@ -180,6 +180,17 @@ var D={
 'تجربة المنبّه':['Test de l’alarme','Alarm test'],
 'هذا تنبيه تجريبي':['Ceci est un test','This is a test'],
 'سيرنّ المنبّه بعد 10 ثوانٍ، يمكنك قفل الهاتف':['L’alarme sonnera dans 10 s, vous pouvez verrouiller le téléphone','The alarm will ring in 10 s, you can lock the phone'],
+'الأدوية المضافة':['Médicaments ajoutés','Medicines added'],
+'كلها نشطة':['tous actifs','all active'],
+'{0} بانتظار التأكيد':['{0} à confirmer','{0} to confirm'],
+'تم تأكيدها':['Confirmées','Confirmed'],
+'{0} متبقية':['{0} restantes','{0} left'],
+'قياساتك':['Vos mesures','Your measurements'],
+'فتح':['Ouvrir','Open'],
+'اضغط للتسجيل':['Touchez pour ajouter','Tap to add'],
+'كل قياسات اليوم':['Toutes les mesures du jour','All of today’s readings'],
+'إضافة صورة المريض':['Ajouter la photo du patient','Add patient photo'],
+'تغيير صورة المريض':['Changer la photo du patient','Change patient photo'],
 'tab_today':['Jour','Today'],'tab_meds':['Traitement','Medicines'],'tab_appts':['RDV','Visits'],'tab_history':['Historique','History'],'tab_report':['Rapport','Report'],'tab_settings':['Réglages','Settings']
 };
 var HLANG='ar';

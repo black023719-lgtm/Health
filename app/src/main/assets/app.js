@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='1.7';
+var KEY='health-app-v1',mem=null,VERSION='1.8';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -205,6 +205,12 @@ var I={
   clock:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   key:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg>',
   out:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h4v16h-4M10 8l-4 4 4 4M6 12h10"/></svg>',
+  heart:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20s-7-4.5-9-9a4.8 4.8 0 0 1 9-3 4.8 4.8 0 0 1 9 3c-2 4.5-9 9-9 9z"/><path d="M5 12h3l2-3 2 5 2-2h5"/></svg>',
+  drops:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 4s4 4.5 4 7.5a4 4 0 0 1-8 0C4 8.5 8 4 8 4z"/><path d="M16 9s3 3.4 3 5.6a3 3 0 0 1-6 0c0-2.2 3-5.6 3-5.6z"/></svg>',
+  scale:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v16M6 20h12M5 7h14M12 4l-1 3h2z"/><path d="M5 7l-3 7a3 3 0 0 0 6 0zM19 7l-3 7a3 3 0 0 0 6 0z"/></svg>',
+  thermo:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z"/><path d="M12 9v7"/></svg>',
+  doses:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  okCircle:'<svg aria-hidden="true" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>',
   more:'<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>'
 };
 /* chevron pointing "back" (toward the start edge) and "forward" for the current direction */
@@ -316,6 +322,14 @@ function vToday(){
        '<div class="grow"><p class="k">'+t('ملخص اليوم')+'</p><h2 style="font-size:18px;line-height:1.5">'+esc(msg)+'</h2>'+
        '<div class="hstats"><span><b>'+c.taken+'</b>'+t('أُخذت')+'</span><span><b>'+(c.upcoming+c.snoozed+c.due)+'</b>'+t('متبقية')+'</span><span><b>'+(c.missed+c.skipped)+'</b>'+t('فاتت أو أُوقفت')+'</span></div></div></section>';
   }
+  if(S.meds.length){
+    var waiting=c.due+c.missed+c.snoozed+c.upcoming;
+    h+='<div class="stat3">'+
+      '<button type="button" class="scard" data-go="meds"><span class="isq teal">'+I.pill+'</span><span class="lbl">'+t('الأدوية المضافة')+'</span><b>'+S.meds.length+'</b><span class="sub">'+t('كلها نشطة')+'</span></button>'+
+      '<button type="button" class="scard" data-go="meds"><span class="isq blue">'+I.doses+'</span><span class="lbl">'+t('جرعات اليوم')+'</span><b>'+total+'</b><span class="sub">'+t('{0} بانتظار التأكيد',waiting)+'</span></button>'+
+      '<button type="button" class="scard on" data-go="history"><span class="isq green">'+I.okCircle+'</span><span class="lbl">'+t('تم تأكيدها')+'</span><b>'+c.taken+'</b><span class="sub">'+t('{0} متبقية',Math.max(0,total-c.taken-c.skipped))+'</span></button>'+
+      '</div>';
+  }
   var next=nextSlot();
   if(next){
     var late=!next.snoozed&&next.time<=nowHM();
@@ -332,15 +346,24 @@ function vToday(){
     h+='</section>';
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
-  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياسات اليوم')+'</h2><button class="btn sm link" data-act="addVital">'+I.plus+'<span>'+t('تسجيل')+'</span></button></div>';
-  if(tv.length){
-    h+='<div class="grid2">';
-    tv.slice().reverse().forEach(function(v){
-      var st=vitalStatus(v.type,v.value);
-      h+='<button class="card" type="button" data-act="editVital" data-id="'+v.id+'" style="text-align:start;font-family:inherit;color:inherit;cursor:pointer;display:flex;flex-direction:column;gap:2px"><span class="s" style="margin:0">'+t(TYPES[v.type].name)+' · '+esc(fmtClock(v.ts))+'</span><span class="t" style="font-size:22px">'+esc(v.value)+' <small class="s" style="font-weight:400">'+t(TYPES[v.type].unit)+'</small></span><span style="display:flex;align-items:center;gap:6px;justify-content:space-between">'+(st?'<span class="pill'+(okStatus(st)?'':' miss')+'">'+t(st)+'</span>':'<span></span>')+'<span class="s" style="display:inline-flex;align-items:center;gap:4px">'+I.edit+t('تعديل')+'</span></span></button>';
-    });
+  var VI={bp:['heart','orange'],sugar:['drops','green'],weight:['scale','teal'],temp:['thermo','blue']};
+  h+='<section class="card mcard"><div class="slot-h"><h2 class="sec" style="margin:0;font-size:18px">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="mgrid">';
+  Object.keys(TYPES).forEach(function(ty){
+    var lv=lastVital(ty),st=lv?vitalStatus(ty,lv.value):'',isToday=lv&&dayKey(new Date(lv.ts))===k;
+    h+='<button type="button" class="mtile" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
+       '<span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span><span class="lbl">'+t(TYPES[ty].name)+'</span>'+
+       '<span class="val">'+(lv?esc(lv.value)+' <small>'+t(TYPES[ty].unit)+'</small>':'—')+'</span>'+
+       (lv?'<span class="sub">'+(isToday?t('اليوم')+' · '+esc(fmtClock(lv.ts)):esc(fmtStamp(lv.ts)))+'</span>':'<span class="sub">'+t('اضغط للتسجيل')+'</span>')+
+       (st?'<span class="pill'+(okStatus(st)?'':' miss')+'" style="align-self:flex-start">'+t(st)+'</span>':'')+
+       '</button>';
+  });
+  h+='</div>';
+  if(tv.length>1){
+    h+='<p class="s" style="margin:12px 0 4px">'+t('كل قياسات اليوم')+'</p><div class="list">';
+    tv.slice().reverse().forEach(function(v){h+='<div class="row" style="min-height:48px"><div class="grow"><p class="t">'+t(TYPES[v.type].name)+'</p><p class="s">'+esc(fmtClock(v.ts))+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button></div>';});
     h+='</div>';
-  }else h+='<section class="card"><p class="empty" style="padding:8px">'+t('لم تسجّل أي قياس اليوم.')+'</p></section>';
+  }
+  h+='</section>';
   if(a)h+='<section class="card row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="s" style="margin:0">'+t('الموعد القادم')+'</p><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div></section>';
   return h;
 }
@@ -593,7 +616,8 @@ function vProfile(){
 /* =================== SETTINGS =================== */
 function vSettings(){
   var p=S.profile,st=S.settings,h='';
-  h+='<section class="card"><button class="setrow" data-act="openProfile">'+avatarHtml(44)+'<span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button></section>';
+  h+='<section class="card"><button class="setrow" data-act="openProfile">'+avatarHtml(56)+'<span class="grow"><span class="t" style="display:block">'+esc(p.name||t('إنشاء ملفي'))+'</span><span class="s" style="display:block">'+t('الملف الشخصي')+'</span></span>'+chev(true)+'</button>'+
+     '<div style="display:flex;flex-direction:column;gap:8px;margin-top:8px"><button class="btn soft sm block" data-act="profPhoto">'+I.cam+'<span>'+(S.profile.photo?t('تغيير صورة المريض'):t('إضافة صورة المريض'))+'</span></button>'+(S.profile.photo?'<button class="btn sm link block" data-act="profPhotoRm" style="color:var(--danger)">'+t('إزالة الصورة')+'</button>':'')+'</div></section>';
   h+='<h2 class="sec">'+t('الحساب')+'</h2><section class="card list">'+
      (hasPw()?'<button class="setrow" data-act="pwChange"><span class="ico">'+I.key+'</span><span class="grow">'+t('تغيير كلمة المرور')+'</span></button>'+
               '<button class="setrow" data-act="logout" style="color:var(--danger)"><span class="ico" style="background:var(--danger-soft);color:var(--danger)">'+I.out+'</span><span class="grow">'+t('تسجيل الخروج')+'</span></button>'
@@ -916,6 +940,8 @@ var ACT={
     var slot={id:'slot-test',time:'',label:fmtClock(Date.now()+10000),meds:[{id:'test-'+Date.now(),name:m?m.name:t('تجربة المنبّه'),dose:m?doseText(m):t('هذا تنبيه تجريبي'),photo:m&&m.photo||''}]};
     try{window.Android.testAlarm(JSON.stringify(slot));toast(t('سيرنّ المنبّه بعد 10 ثوانٍ، يمكنك قفل الهاتف'));}catch(e){}
   },
+  addVitalType:function(ty){vType=ty;ACT.addVital();},
+  openVitals:function(){tab='meds';medSeg='vitals';sub=null;render();window.scrollTo(0,0);},
   openProfile:function(){sub='profile';render();window.scrollTo(0,0);},
   closeSub:function(){sub=null;render();},
   editProfile:function(){startWizard(true);},
