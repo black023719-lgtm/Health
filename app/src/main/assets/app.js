@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='1.9';
+var KEY='health-app-v1',mem=null,VERSION='2.0';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -324,10 +324,13 @@ function vToday(){
   }
   if(S.meds.length){
     var waiting=c.due+c.missed+c.snoozed+c.upcoming;
-    h+='<div class="stat3">'+
-      '<button type="button" class="scard" data-go="meds"><span class="isq teal">'+I.pill+'</span><span class="lbl">'+t('الأدوية المضافة')+'</span><b>'+S.meds.length+'</b><span class="sub">'+t('كلها نشطة')+'</span></button>'+
-      '<button type="button" class="scard" data-go="meds"><span class="isq blue">'+I.doses+'</span><span class="lbl">'+t('جرعات اليوم')+'</span><b>'+total+'</b><span class="sub">'+t('{0} بانتظار التأكيد',waiting)+'</span></button>'+
-      '<button type="button" class="scard on" data-go="history"><span class="isq green">'+I.okCircle+'</span><span class="lbl">'+t('تم تأكيدها')+'</span><b>'+c.taken+'</b><span class="sub">'+t('{0} متبقية',Math.max(0,total-c.taken-c.skipped))+'</span></button>'+
+    var left=c.upcoming+c.snoozed+c.due;
+    var yc=function(go,ic,col,lbl,num,sub){return '<button type="button" class="ycard" data-go="'+go+'"><span class="hd"><span class="isq '+col+'">'+ic+'</span>'+lbl+'</span><b>'+num+'</b>'+(sub?'<span class="sub">'+sub+'</span>':'')+'</button>';};
+    h+='<div class="grid2">'+
+      yc('meds',I.pill,'teal',t('الأدوية المضافة'),S.meds.length,t('كلها نشطة'))+
+      yc('meds',I.doses,'blue',t('جرعات اليوم'),total,t('{0} بانتظار التأكيد',waiting))+
+      yc('history',I.okCircle,'green',t('تم تأكيدها'),c.taken,'')+
+      yc('meds',I.clock,'orange',t('جرعات متبقية'),left,'')+
       '</div>';
   }
   var next=nextSlot();
@@ -347,23 +350,22 @@ function vToday(){
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
   var VI={bp:['heart','orange'],sugar:['drops','green'],weight:['scale','teal'],temp:['thermo','blue']};
-  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><section class="card"><div class="mgrid">';
+  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="grid2">';
   Object.keys(TYPES).forEach(function(ty){
     var lv=lastVital(ty),st=lv?vitalStatus(ty,lv.value):'',isToday=lv&&dayKey(new Date(lv.ts))===k;
-    h+='<button type="button" class="mtile" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
-       '<span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span><span class="lbl">'+t(TYPES[ty].name)+'</span>'+
-       '<span class="val">'+(lv?esc(lv.value)+' <small>'+t(TYPES[ty].unit)+'</small>':'—')+'</span>'+
-       (lv?'<span class="sub">'+(isToday?t('اليوم')+' · '+esc(fmtClock(lv.ts)):esc(fmtStamp(lv.ts)))+'</span>':'<span class="sub">'+t('اضغط للتسجيل')+'</span>')+
-       (st?'<span class="pill'+(okStatus(st)?'':' miss')+'" style="align-self:flex-start">'+t(st)+'</span>':'')+
+    h+='<button type="button" class="ycard" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
+       '<span class="hd"><span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span>'+t(TYPES[ty].name)+'</span>'+
+       '<b>'+(lv?esc(lv.value):'—')+'</b>'+
+       (lv?'<span class="sub">'+t(TYPES[ty].unit)+'</span><span class="sub">'+(isToday?t('اليوم')+' · '+esc(fmtClock(lv.ts)):esc(fmtStamp(lv.ts)))+'</span>':'<span class="sub">'+t('اضغط للتسجيل')+'</span>')+
+       (st?'<span class="pill'+(okStatus(st)?'':' miss')+'" style="margin-top:4px">'+t(st)+'</span>':'')+
        '</button>';
   });
   h+='</div>';
   if(tv.length>1){
-    h+='<p class="s" style="margin:12px 0 4px">'+t('كل قياسات اليوم')+'</p><div class="list">';
+    h+='<section class="card"><p class="t" style="margin-bottom:4px">'+t('كل قياسات اليوم')+'</p><div class="list">';
     tv.slice().reverse().forEach(function(v){h+='<div class="row" style="min-height:48px"><div class="grow"><p class="t">'+t(TYPES[v.type].name)+'</p><p class="s">'+esc(fmtClock(v.ts))+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button></div>';});
-    h+='</div>';
+    h+='</div></section>';
   }
-  h+='</section>';
   if(a)h+='<section class="card row"><span class="thumb">'+I.cal+'</span><div class="grow"><p class="s" style="margin:0">'+t('الموعد القادم')+'</p><p class="t">'+esc(a.doctor)+(a.spec?' · '+esc(a.spec):'')+'</p><p class="s">'+esc(fmtDate(a.date))+' · '+esc(fmtTime(a.time))+'</p></div></section>';
   return h;
 }

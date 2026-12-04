@@ -181,7 +181,7 @@ var D={
 'هذا تنبيه تجريبي':['Ceci est un test','This is a test'],
 'سيرنّ المنبّه بعد 10 ثوانٍ، يمكنك قفل الهاتف':['L’alarme sonnera dans 10 s, vous pouvez verrouiller le téléphone','The alarm will ring in 10 s, you can lock the phone'],
 'الأدوية المضافة':['Médicaments ajoutés','Medicines added'],
-'كلها نشطة':['tous actifs','all active'],
+'جرعات متبقية':['Doses restantes','Doses left'],'كلها نشطة':['tous actifs','all active'],
 '{0} بانتظار التأكيد':['{0} à confirmer','{0} to confirm'],
 'تم تأكيدها':['Confirmées','Confirmed'],
 '{0} متبقية':['{0} restantes','{0} left'],
