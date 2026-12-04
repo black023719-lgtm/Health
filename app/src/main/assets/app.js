@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.3';
+var KEY='health-app-v1',mem=null,VERSION='2.4';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -590,8 +590,7 @@ function vReport(){
   h+='<h2 class="sec">'+t('حفظ التقرير ومشاركته')+'</h2><div class="grid2">'+
      '<button class="btn soft" data-act="repSave" data-id="pdf">'+I.doc+'<span>'+t('تنزيل PDF')+'</span></button>'+
      '<button class="btn soft" data-act="repSave" data-id="docx">'+I.doc+'<span>'+t('تنزيل Word')+'</span></button></div>'+
-     '<button class="btn block" data-act="repShare">'+I.share+'<span>'+t('مشاركة التقرير')+'</span></button>'+
-     '<button class="btn sm link block" data-act="copyReport">'+t('نسخ التقرير كنص')+'</button>';
+     '<button class="btn block" data-act="repShare">'+I.share+'<span>'+t('مشاركة التقرير')+'</span></button>';
   return h;
 }
 function reportText(){
@@ -1000,8 +999,7 @@ var ACT={
   repShare:function(){
     form.innerHTML='<h3>'+t('مشاركة التقرير')+'</h3><p class="s" style="margin:0">'+t('اختر صيغة الملف')+'</p><div style="display:flex;flex-direction:column;gap:8px">'+
       '<button class="btn soft" type="button" data-act="repShareFmt" data-id="pdf">'+I.doc+'<span>PDF</span></button>'+
-      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="docx">'+I.doc+'<span>Word</span></button>'+
-      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="txt">'+t('نص')+'</button></div>'+
+      '<button class="btn soft" type="button" data-act="repShareFmt" data-id="docx">'+I.doc+'<span>Word</span></button>'+'</div>'+
       '<div class="actions"><button class="btn soft" type="button" data-close="1">'+t('إلغاء')+'</button></div>';
     onSubmit=null;openDlg();
   },
