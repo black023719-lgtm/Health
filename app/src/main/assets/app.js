@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='1.8';
+var KEY='health-app-v1',mem=null,VERSION='1.9';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -347,7 +347,7 @@ function vToday(){
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
   var VI={bp:['heart','orange'],sugar:['drops','green'],weight:['scale','teal'],temp:['thermo','blue']};
-  h+='<section class="card mcard"><div class="slot-h"><h2 class="sec" style="margin:0;font-size:18px">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="mgrid">';
+  h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><section class="card"><div class="mgrid">';
   Object.keys(TYPES).forEach(function(ty){
     var lv=lastVital(ty),st=lv?vitalStatus(ty,lv.value):'',isToday=lv&&dayKey(new Date(lv.ts))===k;
     h+='<button type="button" class="mtile" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
