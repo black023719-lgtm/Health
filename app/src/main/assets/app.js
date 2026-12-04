@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='2.7';
+var KEY='health-app-v1',mem=null,VERSION='2.8';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -342,6 +342,7 @@ function vToday(){
       yc('meds',I.clock,'orange',t('جرعات متبقية'),left,'')+
       '</div>';
   }
+  if(S.meds.length||S.vitals.length)h+=vBotToday();
   var next=nextSlot();
   if(next){
     var late=!next.snoozed&&next.time<=nowHM();
@@ -1001,6 +1002,7 @@ var ACT={
   editProfile:function(){startWizard(true);},
   startWizard:function(){startWizard(false);},
   moreHist:function(){histDays+=14;render();},
+  openBotToday:function(){repDay=null;repDays=1;botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
   openBot:function(){botLog=[];botAsk('summary');sub='bot';render();window.scrollTo(0,0);},
   botQ:function(q){botAsk(q);render();setTimeout(function(){window.scrollTo(0,document.body.scrollHeight);},30);},
   repSave:function(fmt){repExport(fmt,'save');},
@@ -1023,8 +1025,8 @@ var ACT={
 };
 /* =================== report assistant (rule-based, reads only the patient's own data) =================== */
 var botLog=[];
-function botData(){
-  var sel=repSel(),r=buildReport(sel.days,sel.end),per={},missedL=[],skipL=[],missT={};
+function botData(forced){
+  var sel=forced||repSel(),r=buildReport(sel.days,sel.end),per={},missedL=[],skipL=[],missT={};
   r.days.forEach(function(d){d.rows.forEach(function(x){
     var n=x.m.name,o=per[n]=per[n]||{taken:0,missed:0,skipped:0,snz:0};
     o.snz+=x.n||0;
@@ -1112,6 +1114,34 @@ function botSummary(D){
   botVitals(D).forEach(function(x){if(x.l)o.push(x);});
   var tp=botTips(D);if(tp.length&&tp[0].l!=='ok')o.push({t:t('عندي {0} نصيحة لك من بياناتك. اضغط «نصائح لي».',tp.length)});
   return o;
+}
+function botTodayMsgs(){
+  var D=botData({days:1,end:new Date(),label:t('اليوم'),single:true}),o=[],rows=D.r.days[0].rows,by={};
+  D.vit.forEach(function(v){by[v.type]=1;});
+  botVitals(D).forEach(function(x){if(D.vit.length&&x.l)o.push(x);});
+  var due=rows.filter(function(x){return x.st==='due';}).map(function(x){return x.m.name;});
+  if(due.length)o.push({l:'warn',t:t('حان وقت: {0}. لا تنسَ أن تأخذه وتؤكّد ذلك.',due.join(sep()))});
+  var ms=rows.filter(function(x){return x.st==='missed';}).map(function(x){return x.m.name+' ('+fmtTime(x.time)+')';});
+  if(ms.length)o.push({l:'warn',t:t('فاتتك اليوم دون تسجيل: {0}.',ms.join(sep()))});
+  var sk=rows.filter(function(x){return x.st==='skipped';}).map(function(x){return x.m.name;});
+  if(sk.length)o.push({t:t('أوقفت اليوم تنبيه: {0}. إذا تركته لسبب، أخبر طبيبك.',sk.join(sep()))});
+  var sz=rows.filter(function(x){return x.st==='snoozed';}).map(function(x){return x.m.name;});
+  if(sz.length)o.push({t:t('أجّلت: {0}. سأذكّرك مرة أخرى.',sz.join(sep()))});
+  if(rows.length&&rows.every(function(x){return x.st==='taken';}))o.push({l:'ok',t:t('أحسنت، أخذت كل جرعات اليوم.')});
+  if(D.cond.indexOf('diabetes')>=0&&!by.sugar)o.push({t:t('لم تسجّل قياس السكر اليوم.')});
+  if(D.cond.indexOf('bp')>=0&&!by.bp)o.push({t:t('لم تسجّل قياس الضغط اليوم.')});
+  var ap=upcomingAppts()[0];
+  if(ap){var tk=todayKey(),tm=new Date();tm.setDate(tm.getDate()+1);
+    if(ap.date===tk)o.push({t:t('عندك اليوم موعد مع {0} الساعة {1}. خذ التقرير PDF معك.',ap.doctor,fmtTime(ap.time))});
+    else if(ap.date===dayKey(tm))o.push({t:t('غداً موعدك مع {0} الساعة {1}.',ap.doctor,fmtTime(ap.time))});}
+  var rank={danger:0,warn:1};o.sort(function(a,b){return (rank[a.l]!=null?rank[a.l]:2)-(rank[b.l]!=null?rank[b.l]:2);});
+  if(!o.length)o.push({l:'ok',t:t('لا توجد تنبيهات الآن. يومك يسير بشكل جيد.')});
+  return o.slice(0,4);
+}
+function vBotToday(){
+  var h='<section class="card botbox"><div class="slot-h"><span class="hd2"><span class="isq teal">'+I.bot+'</span><span class="t">'+t('رسائل المساعد')+'</span></span><button class="btn sm link" data-act="openBotToday">'+t('شرح أكثر')+'</button></div><div class="chat">';
+  botTodayMsgs().forEach(function(m){h+='<div class="bub bot'+(m.l?' '+m.l:'')+'">'+(m.l==='danger'?'<b>'+t('تنبيه مهم')+'</b><br>':'')+esc(m.t)+'</div>';});
+  return h+'</div></section>';
 }
 var BOTQ=[['summary','ملخص التقرير'],['doses','الجرعات'],['vitals','القياسات'],['tips','نصائح لي']];
 function botAsk(q){

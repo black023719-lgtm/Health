@@ -1,6 +1,19 @@
 /* Health app translations. Keys are the Arabic text; values are [French, English]. */
 var LANGS={ar:{name:'العربية',dir:'rtl',loc:'ar-u-nu-latn'},fr:{name:'Français',dir:'ltr',loc:'fr-FR'},en:{name:'English',dir:'ltr',loc:'en-GB'}};
 var D={
+"رسائل المساعد":["Messages de l'assistant", "Assistant messages"],
+"شرح أكثر":["En savoir plus", "More details"],
+"حان وقت: {0}. لا تنسَ أن تأخذه وتؤكّد ذلك.":["C'est l'heure de : {0}. N'oubliez pas de le prendre et de confirmer.", "It's time for: {0}. Don't forget to take it and confirm."],
+"فاتتك اليوم دون تسجيل: {0}.":["Manqué aujourd'hui sans enregistrement : {0}.", "Missed today without recording: {0}."],
+"أوقفت اليوم تنبيه: {0}. إذا تركته لسبب، أخبر طبيبك.":["Rappel arrêté aujourd'hui : {0}. Si vous l'avez arrêté pour une raison, parlez-en à votre médecin.", "You stopped today's reminder for: {0}. If you skipped it for a reason, tell your doctor."],
+"أجّلت: {0}. سأذكّرك مرة أخرى.":["Reporté : {0}. Je vous le rappellerai.", "Snoozed: {0}. I'll remind you again."],
+"أحسنت، أخذت كل جرعات اليوم.":["Bravo, vous avez pris toutes les doses du jour.", "Well done, you took all of today's doses."],
+"لم تسجّل قياس السكر اليوم.":["Vous n'avez pas encore mesuré votre glycémie aujourd'hui.", "You haven't recorded your sugar today."],
+"لم تسجّل قياس الضغط اليوم.":["Vous n'avez pas encore mesuré votre tension aujourd'hui.", "You haven't recorded your blood pressure today."],
+"عندك اليوم موعد مع {0} الساعة {1}. خذ التقرير PDF معك.":["Rendez-vous aujourd'hui avec {0} à {1}. Emportez le rapport PDF.", "You have an appointment today with {0} at {1}. Take the PDF report with you."],
+"غداً موعدك مع {0} الساعة {1}.":["Demain, rendez-vous avec {0} à {1}.", "Tomorrow you see {0} at {1}."],
+"لا توجد تنبيهات الآن. يومك يسير بشكل جيد.":["Aucune alerte pour l'instant. Votre journée se passe bien.", "No alerts right now. Your day is going well."],
+
 "ملخص التقرير":["Résumé du rapport", "Report summary"],
 "نصائح لي":["Mes conseils", "My tips"],
 "آخر وزن سجّلته: {0} كغ.":["Dernier poids enregistré : {0} kg.", "Last weight you recorded: {0} kg."],
