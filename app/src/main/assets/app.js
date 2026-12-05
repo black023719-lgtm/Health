@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='3.5';
+var KEY='health-app-v1',mem=null,VERSION='3.6';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -358,11 +358,11 @@ function vToday(){
     h+='</div>';
   }
   var tv=S.vitals.filter(function(v){return dayKey(new Date(v.ts))===k;});
-  var VI={bp:['heart','rose'],sugar:['drops','yellow'],weight:['scale','teal'],temp:['thermo','blue']};
+  var VI={bp:['heart','rose'],sugar:['drops','blue'],weight:['scale','green'],temp:['thermo','orange']};
   h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="grid2">';
   Object.keys(TYPES).forEach(function(ty){
     var tl=tv.filter(function(v){return v.type===ty;}),lv=tl[tl.length-1],st=lv?vitalStatus(ty,lv.value):'',isToday=!!lv;
-    h+='<button type="button" class="ycard c-'+VI[ty][1]+'" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
+    h+='<button type="button" class="ycard vt c-'+VI[ty][1]+'" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
        '<span class="hd"><span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span>'+t(TYPES[ty].name)+'</span>'+
        '<b>'+(lv?esc(lv.value):'—')+'</b>'+
        (lv?'<span class="sub">'+t(TYPES[ty].unit)+'</span><span class="sub">'+(isToday?t('اليوم')+' · '+esc(fmtClock(lv.ts)):esc(fmtStamp(lv.ts)))+'</span>':'<span class="sub">'+t('اضغط للتسجيل')+'</span>')+
