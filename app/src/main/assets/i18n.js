@@ -1,6 +1,9 @@
 /* Health app translations. Keys are the Arabic text; values are [French, English]. */
 var LANGS={ar:{name:'العربية',dir:'rtl',loc:'ar-u-nu-latn'},fr:{name:'Français',dir:'ltr',loc:'fr-FR'},en:{name:'English',dir:'ltr',loc:'en-GB'}};
 var D={
+"لم تسجّل {0} اليوم.":["Pas encore de mesure ({0}) aujourd'hui.", "No {0} recorded today."],
+"قياسات الأيام السابقة محفوظة في «السجل» و«التقرير».":["Les mesures des jours précédents sont conservées dans « Historique » et « Rapport ».", "Readings from previous days are kept in History and Report."],
+
 "زيارة طبيب":["Visite chez le médecin", "Doctor visit"],
 "تحليل دم":["Prise de sang", "Blood test"],
 "فحص الكلى":["Examen des reins", "Kidney test"],

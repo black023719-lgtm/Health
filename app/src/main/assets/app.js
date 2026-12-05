@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='3.1';
+var KEY='health-app-v1',mem=null,VERSION='3.2';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -361,7 +361,7 @@ function vToday(){
   var VI={bp:['heart','rose'],sugar:['drops','yellow'],weight:['scale','teal'],temp:['thermo','blue']};
   h+='<div class="slot-h" style="margin-top:4px"><h2 class="sec" style="margin:0">'+t('قياساتك')+'</h2><button class="btn sm link" data-act="openVitals">'+t('فتح')+'</button></div><div class="grid2">';
   Object.keys(TYPES).forEach(function(ty){
-    var lv=lastVital(ty),st=lv?vitalStatus(ty,lv.value):'',isToday=lv&&dayKey(new Date(lv.ts))===k;
+    var tl=tv.filter(function(v){return v.type===ty;}),lv=tl[tl.length-1],st=lv?vitalStatus(ty,lv.value):'',isToday=!!lv;
     h+='<button type="button" class="ycard c-'+VI[ty][1]+'" data-act="'+(isToday?'editVital':'addVitalType')+'" data-id="'+(isToday?lv.id:ty)+'">'+
        '<span class="hd"><span class="isq '+VI[ty][1]+'">'+I[VI[ty][0]]+'</span>'+t(TYPES[ty].name)+'</span>'+
        '<b>'+(lv?esc(lv.value):'—')+'</b>'+
@@ -410,18 +410,15 @@ function vVitals(){
   var h='<div class="chips" role="group">';
   Object.keys(TYPES).forEach(function(k){h+='<button class="chip" aria-pressed="'+(k===vType)+'" data-vtype="'+k+'">'+t(TYPES[k].name)+'</button>';});
   h+='</div>';
-  var list=S.vitals.filter(function(v){return v.type===vType;}),last=list[list.length-1];
+  var tk=todayKey(),list=S.vitals.filter(function(v){return v.type===vType&&dayKey(new Date(v.ts))===tk;}),last=list[list.length-1];
   if(last){
     var st=vitalStatus(vType,last.value);
-    h+='<section class="hero row" style="align-items:flex-end"><div class="grow"><p class="k">'+t('آخر قياس · {0}',fmtStamp(last.ts))+'</p><p class="big">'+esc(last.value)+'</p><p>'+t(TYPES[vType].unit)+'</p></div>'+(st?'<span class="tag">'+t(st)+'</span>':'')+'</section>';
-    var recent=list.slice(-7),nums=recent.map(function(v){return parseFloat(String(v.value).split('/')[0])||0;});
-    var max=Math.max.apply(null,nums)||1,min=Math.min.apply(null,nums),lo=Math.max(0,min-(max-min)*0.6-1);
-    h+='<section class="card"><p class="t">'+t('آخر {0} قراءات',recent.length)+(vType==='bp'?' '+t('(الانقباضي)'):'')+'</p><div class="chart" role="img">';
-    recent.forEach(function(v,i){var d=new Date(v.ts);h+='<div class="c"><div class="b" style="height:'+Math.max(6,Math.round((nums[i]-lo)/(max-lo||1)*100))+'%"></div><span>'+d.getDate()+'/'+(d.getMonth()+1)+'</span></div>';});
-    h+='</div></section><section class="card list">';
-    list.slice().reverse().slice(0,10).forEach(function(v){h+='<div class="row"><div class="grow"><p class="s" style="margin:0">'+esc(fmtStamp(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button><button class="icon-btn" aria-label="'+t('حذف القراءة')+'" data-act="delVital" data-id="'+v.id+'">'+I.trash+'</button></div>';});
+    h+='<section class="hero row" style="align-items:flex-end"><div class="grow"><p class="k">'+t('آخر قياس · {0}',t('اليوم')+' '+fmtClock(last.ts))+'</p><p class="big">'+esc(last.value)+'</p><p>'+t(TYPES[vType].unit)+'</p></div>'+(st?'<span class="tag">'+t(st)+'</span>':'')+'</section>';
+    h+='<section class="card list">';
+    list.slice().reverse().forEach(function(v){h+='<div class="row"><div class="grow"><p class="s" style="margin:0">'+esc(fmtClock(v.ts))+(v.note?' · '+esc(v.note):'')+'</p></div><p class="t">'+esc(v.value)+'</p><button class="icon-btn" aria-label="'+t('تعديل القراءة')+'" data-act="editVital" data-id="'+v.id+'">'+I.edit+'</button><button class="icon-btn" aria-label="'+t('حذف القراءة')+'" data-act="delVital" data-id="'+v.id+'">'+I.trash+'</button></div>';});
     h+='</section>';
-  }else h+='<section class="card"><p class="empty">'+t('لا توجد قراءات {0} بعد.',t(TYPES[vType].name))+'</p></section>';
+  }else h+='<section class="card"><p class="empty">'+t('لم تسجّل {0} اليوم.',t(TYPES[vType].name))+'</p></section>';
+  h+='<p class="s" style="text-align:center;margin:0">'+t('قياسات الأيام السابقة محفوظة في «السجل» و«التقرير».')+'</p>';
   h+='<button class="btn block" data-act="addVital">'+I.plus+'<span>'+t('تسجيل قياس جديد')+'</span></button>';
   return h;
 }
