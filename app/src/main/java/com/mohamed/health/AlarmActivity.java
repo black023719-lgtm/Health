@@ -96,7 +96,7 @@ public class AlarmActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER_HORIZONTAL);
         root.setPadding(dp(24), dp(48), dp(24), dp(32));
-        root.setBackgroundColor(0xFF0F5E59);
+        root.setBackgroundColor(0xFF111111);
         root.setLayoutDirection("ar".equals(Reminders.lang(this)) ? View.LAYOUT_DIRECTION_RTL : View.LAYOUT_DIRECTION_LTR);
 
         root.addView(text(DateFormat.getTimeFormat(this).format(new Date()), 56, Color.WHITE, true));
@@ -143,7 +143,7 @@ public class AlarmActivity extends Activity {
             }
         }
 
-        Button take = button(Reminders.tr(this, "أخذته", "Pris", "Taken"), Color.WHITE, 0xFF0F5E59);
+        Button take = button(Reminders.tr(this, "أخذته", "Pris", "Taken"), 0xFFF5C518, 0xFF111111);
         Button snooze = button(Reminders.tr(this, "تأجيل " + Reminders.snoozeMin(this) + " دقيقة",
                 "Reporter " + Reminders.snoozeMin(this) + " min", "Snooze " + Reminders.snoozeMin(this) + " min"), 0x33FFFFFF, Color.WHITE);
         Button stop = button(Reminders.tr(this, "إيقاف التنبيه", "Arrêter le rappel", "Stop reminder"), 0x00000000, 0xFFFFD7D2);
@@ -156,7 +156,7 @@ public class AlarmActivity extends Activity {
 
         ScrollView sv = new ScrollView(this);
         sv.setFillViewport(true);
-        sv.setBackgroundColor(0xFF0F5E59);
+        sv.setBackgroundColor(0xFF111111);
         sv.addView(root);
         setContentView(sv);
     }

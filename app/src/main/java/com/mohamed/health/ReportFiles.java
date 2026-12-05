@@ -30,7 +30,7 @@ import java.io.OutputStream;
 /** Builds report files (PDF natively, other formats from bytes sent by the page) and saves them. */
 class ReportFiles {
     static final int W = 595, H = 842, M = 40;
-    static final int BRAND = Color.rgb(15, 94, 89), INK = Color.rgb(16, 32, 30), MUTED = Color.rgb(83, 98, 95), LINE = Color.rgb(220, 228, 226);
+    static final int BRAND = Color.rgb(17, 17, 17), INK = Color.rgb(16, 32, 30), MUTED = Color.rgb(83, 98, 95), LINE = Color.rgb(220, 228, 226);
 
     static File dir(Context c) {
         File d = new File(c.getCacheDir(), "reports");
@@ -91,7 +91,7 @@ class ReportFiles {
             PdfDocument.Page[] page = {null};
             float y;
 
-            TextPaint pTitle = paint(22, true, Color.WHITE), pSub = paint(11, false, Color.rgb(207, 230, 227));
+            TextPaint pTitle = paint(22, true, Color.WHITE), pSub = paint(11, false, Color.rgb(210, 210, 210));
             TextPaint pH = paint(14, true, BRAND), pH3 = paint(11.5f, true, INK), pP = paint(10.5f, false, INK);
             TextPaint pKey = paint(10.5f, false, MUTED), pVal = paint(10.5f, true, INK), pFoot = paint(8.5f, false, MUTED);
             Paint line = new Paint(); line.setColor(LINE); line.setStrokeWidth(0.8f);

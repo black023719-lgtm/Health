@@ -83,7 +83,7 @@ public class ReminderReceiver extends BroadcastReceiver {
         if (alarm) Reminders.ensureAlarmChannel(c);
         Notification.Builder b = new Notification.Builder(c, alarm ? Reminders.ALARM_CHANNEL : Reminders.CHANNEL)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setColor(0xFF0F5E59)
+                .setColor(0xFF111111)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setCategory(alarm ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)

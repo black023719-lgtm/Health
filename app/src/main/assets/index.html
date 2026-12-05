@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0F5E59">
+<meta name="theme-color" content="#111111">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Health">
@@ -179,6 +179,30 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .fbadge.red{background:var(--danger)}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 [dir="ltr"] .flip{transform:scaleX(-1)}
+
+/* ===== black & white theme with yellow squares and buttons ===== */
+:root{--ink:#111111;--muted:#5A5A5A;--line:#E3E3E3;--bg:#FFFFFF;--card:#FFFFFF;--brand:#111111;--brand-2:#2B2B2B;--brand-soft:#F2F2F2;--on-brand:#FFFFFF;--on-brand-2:#CFCFCF;--seg:#F1F1F1;--field-line:#BDBDBD;--grey-pill:#F1F1F1;--acc:#F5C518;--acc-ink:#111111;--acc-soft:#FFF6CC;--acc-line:#F1DD86}
+[data-theme="dark"]{--ink:#F2F2F2;--muted:#ABABAB;--line:#2E2E2E;--bg:#0B0B0B;--card:#161616;--brand:#F2F2F2;--brand-2:#D9D9D9;--brand-soft:#222222;--on-brand:#111111;--on-brand-2:#444444;--seg:#1E1E1E;--field:#121212;--field-line:#3C3C3C;--grey-pill:#222222;--acc:#F5C518;--acc-ink:#111111;--acc-soft:#2B2614;--acc-line:#4D431D}
+.hero{background:#111111;color:#FFFFFF}.hero .k{color:#CFCFCF}
+[data-theme="dark"] .hero{background:#1E1E1E;color:#F2F2F2}
+.btn{background:var(--acc);color:var(--acc-ink)}
+.btn.soft{background:var(--acc-soft);color:var(--ink);border:1px solid var(--acc-line)}
+.btn.light{background:var(--acc-soft);color:var(--acc-ink)}
+.btn.ghost{background:transparent;color:var(--ink);border:1.5px dashed var(--acc)}
+.btn.link{background:transparent;color:var(--ink);border:0;text-decoration:underline;text-decoration-color:var(--acc);text-decoration-thickness:2px;text-underline-offset:4px}
+.btn.danger{background:var(--danger);color:#fff}
+.chip[aria-pressed="true"],.dbtn[aria-pressed="true"]{background:var(--acc);border-color:var(--acc);color:var(--acc-ink)}
+.dbtn[aria-pressed="true"] small{color:var(--acc-ink)}
+.seg button[aria-pressed="true"]{background:var(--acc);color:var(--acc-ink)}
+.ycard,.ycard[class*="c-"],.mcard,[data-theme="dark"] .ycard[class*="c-"]{background:var(--acc-soft);border-color:var(--acc-line)}
+.isq,.isq[class]{background:var(--acc);color:var(--acc-ink)}
+[data-theme="dark"] .isq[class]{background:var(--acc);color:var(--acc-ink)}
+.pill{background:var(--grey-pill);color:var(--ink)}
+.botfab{background:var(--acc);color:var(--acc-ink)}
+.fsrow button[aria-pressed="true"]{background:var(--acc);border-color:var(--acc)}
+.pcam{background:var(--acc);color:var(--acc-ink)}
+.card.stat{background:var(--acc-soft);border-color:var(--acc-line)}
+.hero .bar{background:#3A3A3A}.hero .bar>div{background:var(--acc)}
 </style>
 </head>
 <body>
