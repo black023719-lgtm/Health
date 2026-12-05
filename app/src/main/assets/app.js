@@ -2,7 +2,7 @@
 'use strict';
 var lang='ar';
 /* =================== storage =================== */
-var KEY='health-app-v1',mem=null,VERSION='3.8';
+var KEY='health-app-v1',mem=null,VERSION='3.9';
 function load(){
   var d=null;
   try{d=JSON.parse(localStorage.getItem(KEY)||'null');}catch(e){d=mem;}
@@ -36,6 +36,7 @@ function save(){
   if(S.hist.length>4000)S.hist=S.hist.slice(-4000);
   try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
   syncNative();
+  laraSyncState();
   if(dbDoc){clearTimeout(saveT);saveT=setTimeout(function(){try{dbDoc.set({json:JSON.stringify(S),at:Date.now()}).catch(function(){});}catch(e){}},600);}
 }
 function log(e){e.ts=e.ts||Date.now();S.hist.push(e);}
@@ -184,6 +185,7 @@ function okStatus(s){return s==='طبيعي'||s==='ضمن المعتاد';}
 function greeting(){return new Date().getHours()<12?t('صباح الخير'):t('مساء الخير');}
 
 var I={
+  lara:'<svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2 2 .8-2 .8-.8 2-.8-2-2-.8 2-.8z"/></svg>',
   pill:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="8" width="18" height="8" rx="4"/><path d="M12 8v8"/></svg>',
   syrup:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 3h6v3l2 3v11a1 1 0 0 1-1 1H8a1 1 0 0 1-1-1V9l2-3z"/><path d="M7 13h10"/></svg>',
   drop:'<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z"/></svg>',
@@ -682,8 +684,8 @@ function vSettings(){
 }
 
 /* =================== shell =================== */
-var TABS=[['today','اليوم',I.sun],['meds','أدويتي',I.pill],['appts','المواعيد',I.cal],['history','السجل',I.hist],['report','التقرير',I.report],['settings','الإعدادات',I.gear]];
-var SUBT={meds:'الأدوية والقياسات',appts:'مواعيد الأطباء والتحاليل والفحوص',history:'كل يوم: الجرعات والقياسات',report:'ملخص الالتزام والقياسات',settings:'اللغة والمظهر والتنبيهات'};
+var TABS=[['today','اليوم',I.sun],['lara','لارا',I.lara],['meds','أدويتي',I.pill],['appts','المواعيد',I.cal],['history','السجل',I.hist],['report','التقرير',I.report],['settings','الإعدادات',I.gear]];
+var SUBT={lara:'مساعدتك الذكية',meds:'الأدوية والقياسات',appts:'مواعيد الأطباء والتحاليل والفحوص',history:'كل يوم: الجرعات والقياسات',report:'ملخص الالتزام والقياسات',settings:'اللغة والمظهر والتنبيهات'};
 function applyLang(){
   lang=S.settings.lang&&LANGS[S.settings.lang]?S.settings.lang:'ar';HLANG=lang;
   var de=document.documentElement;de.lang=lang;de.dir=LANGS[lang].dir;
@@ -710,7 +712,7 @@ window.appBack=function(){
 function render(){
   navTrack();
   var v=document.getElementById('view'),now=new Date(),p=S.profile;
-  v.innerHTML=sub==='bot'?vBot():sub==='profile'?vProfile():({today:vToday,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
+  v.innerHTML=sub==='bot'?vBot():sub==='profile'?vProfile():({today:vToday,lara:vLara,meds:vMeds,appts:vAppts,history:vHistory,report:vReport,settings:vSettings})[tab]();
   var title=sub==='bot'?t('المساعد الصحي'):sub==='profile'?t('ملفي'):(tab==='today'?greeting()+(p.name?' '+p.name.split(' ')[0]:''):t(TABS.filter(function(x){return x[0]===tab;})[0][1]));
   document.getElementById('title').textContent=title;
   var fab=document.getElementById('botFab');
@@ -814,6 +816,7 @@ function doseAction(kind,ids,min,at,day,until){
   if(!fromNative){var msg={take:t('تم تأكيد أخذ الدواء'),skip:t('أوقفت التنبيه لهذه الجرعة'),snooze:t('سأذكّرك بعد {0} دقيقة',min||10),unsnooze:t('أوقفت التأجيل'),undo:t('تم التراجع')}[kind];if(msg)toast(msg);}
 }
 window.onNativeEvents=function(){
+  laraApplyEvents();
   if(tab==='settings'&&!sub)setTimeout(render,300);
   try{
     if(!nativeOk('pullEvents'))return;
@@ -1347,6 +1350,110 @@ function checkReminders(){
   });
   if(due.length){render();if(!window.Android){toast(t('حان وقت {0}',due.join(sep())));try{if(navigator.vibrate)navigator.vibrate([200,100,200]);}catch(e){}}}
 }
+/* =================== Lara (AI assistant) =================== */
+var laraBusy=false,laraPending=null;
+function laraNative(){return nativeOk('laraData');}
+function laraLoad(){try{return JSON.parse(window.Android.laraData()||'{}');}catch(e){return {};}}
+function laraStore(L){try{window.Android.laraSave(JSON.stringify(L));}catch(e){}}
+function laraDay(L,k){L.days=L.days||{};return L.days[k]=L.days[k]||{};}
+function laraTasks(L,k){return (L.tasks||[]).filter(function(x){var alive=x.active!==false||(x.until&&k<x.until);if(!alive)return false;return x.daily?(x.since||'')<=k:x.day===k;});}
+function laraSettings(L){var s=L.settings||{};return {on:s.on!==false,morning:s.morning||'08:00',check:s.check||'14:00',evening:s.evening||'21:00'};}
+function laraSyncState(){
+  try{if(!nativeOk('laraSync'))return;window.Android.laraSync(JSON.stringify(S,function(k,v){return (k==='photo'||k==='hist')?undefined:v;}));}catch(e){}
+}
+function vLara(){
+  if(!laraNative())return '<section class="card"><p class="t">'+t('لارا تشتغل في تطبيق الأندرويد')+'</p><p class="s">'+t('حمّل التطبيق على جوالك عشان تكلّمها وترسل لك التنبيهات.')+'</p></section>';
+  var L=laraLoad(),k=todayKey(),h='';
+  if(!window.Android.laraHasKey()){
+    return '<section class="card lr-setup"><p class="t">'+t('هلا! أنا لارا 🌿')+'</p><p class="s" style="margin-bottom:12px">'+t('أتابع أدويتك وقياساتك وعاداتك ومهامك، وأرسل لك ملخص الصبح والمساء وأذكّرك باللي فاتك.')+'</p>'+
+      '<form id="laraKeyF"><label class="l">'+t('مفتاح Claude API')+'<input id="laraKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." required></label>'+
+      '<button class="btn" type="submit" style="width:100%;margin-top:10px">'+t('ابدأ مع لارا')+'</button></form>'+
+      '<p class="s" style="margin-top:10px">'+t('تاخذ المفتاح من console.anthropic.com. يبقى على جوالك فقط، وكل رسالة تُحسب من رصيدك هناك.')+'</p></section>';
+  }
+  var d=laraDay(L,k),water=+d.water_cups||0;
+  h+='<section class="card"><p class="t" style="margin-bottom:10px">'+t('يومك')+'</p>';
+  h+='<div class="lr-r"><span class="lr-l">'+t('الماء')+'</span><span class="lr-cups">';
+  for(var i=0;i<8;i++)h+='<button type="button" class="lr-cup'+(i<water?' on':'')+'" data-lh="water_cups" data-lv="'+(water===i+1?i:i+1)+'" aria-label="'+t('{0} أكواب',i+1)+'"></button>';
+  h+='</span><b class="lr-v">'+water+'/8</b></div>';
+  [['sleep_hours','النوم',0.5,'س'],['steps','المشي',1000,''],['exercise_min','الرياضة',10,'د']].forEach(function(m){
+    var v=+d[m[0]]||0;
+    h+='<div class="lr-r"><span class="lr-l">'+t(m[1])+'</span><span class="grow"></span><button type="button" class="chip lr-b" data-lh="'+m[0]+'" data-lv="'+Math.max(0,v-m[2])+'">−</button><b class="lr-v">'+(m[0]==='steps'?v.toLocaleString():v)+(m[3]?' '+t(m[3]):'')+'</b><button type="button" class="chip lr-b" data-lh="'+m[0]+'" data-lv="'+(v+m[2])+'">+</button></div>';
+  });
+  [['mood','المزاج',['😞','😕','😐','🙂','😄']],['energy','الطاقة',['1','2','3','4','5']]].forEach(function(m){
+    h+='<div class="lr-r"><span class="lr-l">'+t(m[1])+'</span><span class="chips">'+m[2].map(function(f,i){return '<button type="button" class="chip lr-b" data-lh="'+m[0]+'" data-lv="'+(i+1)+'" aria-pressed="'+(+d[m[0]]===i+1)+'">'+f+'</button>';}).join('')+'</span></div>';
+  });
+  h+='</section>';
+  var ts=laraTasks(L,k),done=d.done||[];
+  h+='<section class="card"><p class="t" style="margin-bottom:6px">'+t('مهام اليوم')+'</p><div class="list">';
+  h+=ts.length?ts.map(function(x){var on=done.indexOf(x.id)>=0;return '<div class="row lr-task'+(on?' on':'')+'"><button type="button" class="lr-chk'+(on?' on':'')+'" data-lt="'+esc(x.id)+'" aria-label="'+t('تم')+'"></button><span class="grow">'+esc(x.title)+'</span>'+(x.daily?'<span class="s">'+t('يومي')+'</span>':'')+'<button type="button" class="chip lr-b" data-ldel="'+esc(x.id)+'" aria-label="'+t('حذف')+'">×</button></div>';}).join(''):'<p class="s">'+t('ما فيه مهام. أضف وحدة أو قل للارا.')+'</p>';
+  h+='</div><form id="laraTaskF" class="lr-add"><input id="laraTaskT" placeholder="'+t('مهمة جديدة')+'"><select id="laraTaskD"><option value="1">'+t('كل يوم')+'</option><option value="0">'+t('اليوم بس')+'</option></select><button class="btn" type="submit">'+t('أضف')+'</button></form>';
+  var yk=dayKey(new Date(Date.now()-864e5)),yd=laraDay(L,yk),yt=laraTasks(L,yk),ym=yt.filter(function(x){return (yd.done||[]).indexOf(x.id)<0;});
+  if(yt.length)h+='<p class="s" style="margin-top:10px">'+(ym.length?t('أمس نقص: {0}',ym.map(function(x){return x.title;}).join('، ')):t('أمس كمّلت كل مهامك 👏'))+'</p>';
+  h+='</section>';
+  var chat=(L.chat||[]).slice(-20);
+  h+='<section class="card"><p class="t">'+t('كلّم لارا')+'</p><div class="chat" id="laraChat">';
+  if(!chat.length&&!laraPending)h+='<div class="bub bot">'+t('هلا! قل لي وش سويت اليوم، مثلاً: «شربت ٣ أكواب وأخذت دواء الصبح»، أو اطلب مني أضيف مهمة أو أحلل أسبوعك.')+'</div>';
+  chat.forEach(function(m){h+='<div class="bub '+(m.r==='u'?'me':'bot')+'">'+esc(m.t)+'</div>';});
+  if(laraPending)h+='<div class="bub me">'+esc(laraPending)+'</div>';
+  if(laraBusy)h+='<div class="bub bot lr-typing">'+t('لارا تكتب…')+'</div>';
+  h+='</div><form id="laraAskF" class="lr-add"><input id="laraAskT" placeholder="'+t('اكتب للارا…')+'" autocomplete="off"><button class="btn" type="submit"'+(laraBusy?' disabled':'')+'>'+t('أرسل')+'</button></form>';
+  h+='<div class="chips" style="margin-top:10px">'+[['morning','ملخص الصبح'],['evening','مراجعة المساء'],['q:حللي آخر ٧ أيام: أدويتي وقياساتي ونومي ومائي ومشيي، وش الملاحظات والنصائح؟','تحليل الأسبوع'],['check','وش فاتني اليوم؟']].map(function(q){return '<button type="button" class="chip" data-lq="'+esc(q[0])+'">'+t(q[1])+'</button>';}).join('')+'</div></section>';
+  var st=laraSettings(L),mem=L.memory||[];
+  h+='<section class="card"><details><summary class="t">'+t('إعدادات لارا')+'</summary><form id="laraSetF" style="margin-top:12px">'+
+    '<label class="row" style="margin-bottom:10px"><input type="checkbox" id="laraOn" style="width:auto;min-height:0"'+(st.on?' checked':'')+'><span>'+t('ترسل لي إشعارات لحالها')+'</span></label>'+
+    '<div class="lr-times"><label class="l">'+t('الصبح')+'<input type="time" id="laraM" value="'+esc(st.morning)+'"></label><label class="l">'+t('الظهر')+'<input type="time" id="laraC" value="'+esc(st.check)+'"></label><label class="l">'+t('المساء')+'<input type="time" id="laraE" value="'+esc(st.evening)+'"></label></div>'+
+    '<button class="btn" type="submit" style="width:100%;margin-top:10px">'+t('حفظ')+'</button></form>';
+  if(mem.length)h+='<p class="t" style="margin-top:14px">'+t('أشياء تتذكرها لارا')+'</p><div class="list">'+mem.map(function(m,i){return '<div class="row"><span class="grow s">'+esc(m)+'</span><button type="button" class="chip lr-b" data-lmem="'+i+'" aria-label="'+t('حذف')+'">×</button></div>';}).join('')+'</div>';
+  h+='<div class="chips" style="margin-top:14px"><button type="button" class="chip" data-lkey="1">'+t('تغيير المفتاح')+'</button><button type="button" class="chip" data-lclear="1">'+t('مسح المحادثة')+'</button></div></details></section>';
+  return h;
+}
+function laraScroll(){var c=document.getElementById('laraChat');if(c)setTimeout(function(){c.lastElementChild&&c.lastElementChild.scrollIntoView({block:'end'});},30);}
+function laraSend(text,kind){
+  if(laraBusy||!laraNative())return;
+  laraBusy=true;
+  if(kind){window.Android.laraBrief(kind);}
+  else{laraPending=text;window.Android.laraAsk(text);}
+  render();laraScroll();
+}
+window.onLaraReply=function(){
+  /* Lara already saved the exchange to her chat; just refresh. */
+  laraBusy=false;laraPending=null;
+  laraApplyEvents();
+  if(tab==='lara'&&!sub){render();laraScroll();}
+};
+window.openLara=function(){tab='lara';sub=null;render();laraScroll();};
+function laraApplyEvents(){
+  try{
+    if(!nativeOk('laraPull'))return;
+    var ev=JSON.parse(window.Android.laraPull()||'[]'),n=0;
+    ev.forEach(function(e){if(e.k==='vital'&&TYPES[e.type]){var ts=e.ts||Date.now();S.vitals.push({id:uid(),type:e.type,value:String(e.value),note:t('لارا'),ts:ts});log({ts:ts,k:'vital',type:e.type,v:String(e.value)});n++;}});
+    if(n)save();
+  }catch(e){}
+}
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-lh],[data-lt],[data-ldel],[data-lq],[data-lmem],[data-lkey],[data-lclear]');
+  if(!b||!laraNative())return;
+  var L=laraLoad(),k=todayKey(),d=laraDay(L,k);
+  if(b.dataset.lh){d[b.dataset.lh]=+b.dataset.lv;}
+  else if(b.dataset.lt){var id=b.dataset.lt,dn=d.done||[];d.done=dn.indexOf(id)>=0?dn.filter(function(x){return x!==id;}):dn.concat([id]);}
+  else if(b.dataset.ldel){(L.tasks||[]).forEach(function(x){if(x.id===b.dataset.ldel){x.active=false;x.until=k;}});}
+  else if(b.dataset.lmem){L.memory=(L.memory||[]).filter(function(_,i){return i!==+b.dataset.lmem;});}
+  else if(b.dataset.lclear){L.chat=[];}
+  else if(b.dataset.lkey){window.Android.laraSetKey('');return render();}
+  else if(b.dataset.lq){var q=b.dataset.lq;if(q.indexOf('q:')===0)laraSend(q.slice(2));else laraSend('',q);return;}
+  laraStore(L);render();
+});
+document.addEventListener('submit',function(e){
+  var f=e.target;if(!f||!/^lara/.test(f.id||''))return;
+  e.preventDefault();
+  if(f.id==='laraKeyF'){var key=document.getElementById('laraKey').value.trim();if(key.indexOf('sk-ant-')!==0){toast(t('المفتاح لازم يبدأ بـ sk-ant-'));return;}window.Android.laraSetKey(key);toast(t('تم! لارا جاهزة'));return render();}
+  if(f.id==='laraAskF'){var q=document.getElementById('laraAskT').value.trim();if(q)laraSend(q);return;}
+  var L=laraLoad();
+  if(f.id==='laraTaskF'){var tt=document.getElementById('laraTaskT').value.trim();if(!tt)return;var daily=document.getElementById('laraTaskD').value==='1';L.tasks=L.tasks||[];var x={id:Date.now().toString(36),title:tt,daily:daily,since:todayKey(),active:true};if(!daily)x.day=todayKey();L.tasks.push(x);}
+  if(f.id==='laraSetF'){L.settings={on:document.getElementById('laraOn').checked,morning:document.getElementById('laraM').value||'08:00',check:document.getElementById('laraC').value||'14:00',evening:document.getElementById('laraE').value||'21:00'};toast(t('تم الحفظ'));}
+  laraStore(L);render();
+},true);
+
 setInterval(checkReminders,20000);
 
 applyLang();
@@ -1356,5 +1463,6 @@ checkReminders();
 if(!S.profile.name&&!S.profile.done)startWizard(false);
 save();
 if(window.onNativeEvents)window.onNativeEvents();
+try{if(nativeOk('laraOpened')&&window.Android.laraOpened())window.openLara();}catch(e){}
 connectDb();
 })();

@@ -164,6 +164,23 @@ input:focus,select:focus,textarea:focus,button:focus-visible,a:focus-visible{out
 .fsrow button[aria-pressed="true"]{border:2px solid var(--ink);font-weight:700}
 .botcta{display:flex;align-items:center;gap:12px;width:100%;font-family:inherit;color:var(--ink);cursor:pointer}
 .chat{display:flex;flex-direction:column;gap:10px}
+.lr-r{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line);flex-wrap:wrap}
+.lr-r:last-child{border-bottom:0}
+.lr-l{font-weight:600;min-width:5.5em}
+.lr-v{min-width:3.2em;text-align:center;white-space:nowrap;font-size:calc(16px*var(--fs,1))}
+.lr-cups{display:flex;gap:4px;flex:1;min-width:0}
+.lr-cup{flex:1 1 0;min-width:0;max-width:28px;height:32px;border:2px solid var(--brand-2);border-top:0;border-radius:0 0 8px 8px;background:transparent;padding:0;cursor:pointer}
+.lr-cup.on{background:linear-gradient(to top,var(--brand-2) 80%,transparent 80%)}
+.lr-b{min-height:40px;min-width:40px;padding:0 10px}
+.lr-b[aria-pressed="true"]{background:var(--brand);color:var(--on-brand);border-color:var(--brand)}
+.lr-chk{width:28px;height:28px;flex:none;border-radius:8px;border:2px solid var(--brand-2);background:transparent;padding:0;cursor:pointer;color:var(--on-brand);font-weight:700}
+.lr-chk.on{background:var(--brand-2)}.lr-chk.on::after{content:"✓"}
+.lr-task.on .grow{text-decoration:line-through;color:var(--muted)}
+.lr-add{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}.lr-add input{flex:1 1 10em;width:auto}.lr-add select{flex:0 0 auto;width:auto}.lr-add .btn{flex:0 0 auto}
+.lr-times{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#laraChat{max-height:55vh;overflow-y:auto;margin-top:10px}
+#laraChat .bub{white-space:pre-wrap;overflow-wrap:anywhere}
+.lr-typing{opacity:.7}
 .bub{max-width:86%;padding:10px 14px;border-radius:16px;line-height:1.6;font-size:calc(15px*var(--fs,1))}
 .bub.bot{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-start-start-radius:4px}
 .bub.me{align-self:flex-end;background:var(--brand);color:var(--on-brand);border-start-end-radius:4px}

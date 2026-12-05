@@ -305,10 +305,10 @@ var D={
 'كل قياسات اليوم':['Toutes les mesures du jour','All of today’s readings'],
 'إضافة صورة المريض':['Ajouter la photo du patient','Add patient photo'],
 'تغيير صورة المريض':['Changer la photo du patient','Change patient photo'],
-'tab_today':['Jour','Today'],'tab_meds':['Traitement','Medicines'],'tab_appts':['RDV','Visits'],'tab_history':['Historique','History'],'tab_report':['Rapport','Report'],'tab_settings':['Réglages','Settings']
+'tab_today':['Jour','Today'],'tab_lara':['Lara','Lara'],'لارا':['Lara','Lara'],'مساعدتك الذكية':['Votre assistante','Your assistant'],'tab_meds':['Traitement','Medicines'],'tab_appts':['RDV','Visits'],'tab_history':['Historique','History'],'tab_report':['Rapport','Report'],'tab_settings':['Réglages','Settings']
 };
 var HLANG='ar';
-var TABAR={tab_today:'اليوم',tab_meds:'أدويتي',tab_appts:'المواعيد',tab_history:'السجل',tab_report:'التقرير',tab_settings:'الإعدادات'};
+var TABAR={tab_today:'اليوم',tab_lara:'لارا',tab_meds:'أدويتي',tab_appts:'المواعيد',tab_history:'السجل',tab_report:'التقرير',tab_settings:'الإعدادات'};
 function t(k){
   var a=arguments,s=k;
   if(HLANG!=='ar'){var e=D[k];if(e)s=e[HLANG==='fr'?0:1];}

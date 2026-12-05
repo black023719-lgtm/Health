@@ -7,7 +7,7 @@ android {
         minSdk 26
         targetSdk 34
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '6') + 100
-        versionName '3.8'
+        versionName '3.9'
     }
     signingConfigs {
         fixed {
@@ -25,4 +25,15 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/INDEX.LIST']
+            pickFirsts += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/versions/9/module-info.class']
+        }
+    }
+}
+
+dependencies {
+    // Claude API (Lara)
+    implementation 'com.anthropic:anthropic-java:3.17.0'
 }

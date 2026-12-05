@@ -1,7 +1,7 @@
 name: build-apk
 on:
   push:
-    branches: [main]
+    branches: [main, 'lara*']
   workflow_dispatch:
 permissions:
   contents: write
@@ -24,8 +24,9 @@ jobs:
           name: Health
           path: Health.apk
       - name: Publish download link
+        if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Health.apk --target main --title "Health 3.8" --notes-file release-notes.md
+          gh release create latest Health.apk --target main --title "Health 3.9" --notes-file release-notes.md
