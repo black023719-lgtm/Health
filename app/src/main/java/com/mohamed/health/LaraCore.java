@@ -19,6 +19,7 @@ import com.anthropic.models.messages.Tool;
 import com.anthropic.models.messages.ToolResultBlockParam;
 import com.anthropic.models.messages.ToolUseBlock;
 
+import org.json.JSONException;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
@@ -360,15 +361,15 @@ public class LaraCore {
 
     static JSONArray arr(JSONObject d, String k) {
         JSONArray a = d.optJSONArray(k);
-        if (a == null) { a = new JSONArray(); d.put(k, a); }
+        if (a == null) { a = new JSONArray(); put(d, k, a); }
         return a;
     }
 
     static JSONObject habits(JSONObject d, String day) {
         JSONObject days = d.optJSONObject("days");
-        if (days == null) { days = new JSONObject(); d.put("days", days); }
+        if (days == null) { days = new JSONObject(); put(d, "days", days); }
         JSONObject h = days.optJSONObject(day);
-        if (h == null) { h = new JSONObject(); days.put(day, h); }
+        if (h == null) { h = new JSONObject(); put(days, day, h); }
         return h;
     }
 
@@ -391,7 +392,7 @@ public class LaraCore {
         return out;
     }
 
-    JSONObject dayReport(String day) {
+    JSONObject dayReport(String day) throws JSONException {
         JSONObject s = host.appState(), d = host.data(), r = new JSONObject().put("day", day);
         boolean isToday = day.equals(host.today().toString());
         String now = host.nowHM();
@@ -432,7 +433,7 @@ public class LaraCore {
         return r;
     }
 
-    private static JSONObject compactWeek(JSONArray days) {
+    private static JSONObject compactWeek(JSONArray days) throws JSONException {
         JSONArray out = new JSONArray();
         for (int i = 0; i < days.length(); i++) {
             JSONObject r = days.getJSONObject(i), o = new JSONObject().put("day", r.getString("day"));
@@ -453,9 +454,16 @@ public class LaraCore {
         return b == null ? new JSONObject() : b;
     }
 
+    /** org.json on Android throws a checked exception from put(); keys here are never null. */
+    static void put(JSONObject o, String k, Object v) {
+        try { o.put(k, v); } catch (JSONException e) { throw new IllegalStateException(e); }
+    }
+
     private static void addChat(JSONObject d, String role, String text) {
         JSONArray c = arr(d, "chat");
-        c.put(new JSONObject().put("r", role).put("t", text).put("ts", System.currentTimeMillis()));
+        JSONObject m = new JSONObject();
+        put(m, "r", role); put(m, "t", text); put(m, "ts", System.currentTimeMillis());
+        c.put(m);
         while (c.length() > CHAT_KEEP) c.remove(0);
     }
 
