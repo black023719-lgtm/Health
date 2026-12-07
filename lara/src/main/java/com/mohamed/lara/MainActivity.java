@@ -74,10 +74,11 @@ public class MainActivity extends Activity {
 
     /** Opens the phone's speech recognizer (Arabic); false if the phone has none. */
     boolean listen() {
+        org.json.JSONObject d = Lara.data(this);
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "تكلّم مع ميدوزا");
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, LaraCore.tr(d, "ar-SA", "en-US", "fr-FR"))
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, LaraCore.tr(d, "تكلّم مع ميدوزا", "Talk to Medusa", "Parlez à Medusa"));
         if (i.resolveActivity(getPackageManager()) == null) return false;
         runOnUiThread(() -> {
             try { startActivityForResult(i, REQ_SPEECH); } catch (Exception ignored) { }
@@ -145,7 +146,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void testNotification() {
-            Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من ميدوزا. إذا وصلك فكل شيء تمام.");
+            Lara.notifyLara(ctx, LaraCore.tr(Lara.data(ctx), "هلا 👋 هذا تنبيه تجريبي من ميدوزا. إذا وصلك فكل شيء تمام.", "Hi 👋 This is a test notification from Medusa. If you got it, everything works.", "Salut 👋 Ceci est une notification test de Medusa. Si vous la voyez, tout fonctionne."));
         }
     }
 }

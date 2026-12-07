@@ -71,15 +71,15 @@ button{cursor:pointer}
 .chats{flex:1;overflow-y:auto;min-height:3rem}
 .ci{display:flex;align-items:center;border-radius:.8rem}
 .ci.on{background:var(--soft)}
-.ci button.o{flex:1;min-width:0;text-align:right;background:transparent;border:0;padding:.6rem .8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.ci button.o{flex:1;min-width:0;text-align:start;background:transparent;border:0;padding:.6rem .8rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
 .ci.on button.o{color:var(--br);font-weight:600}
 .ci .x{opacity:.6}
-.di{display:flex;align-items:center;gap:.8rem;border:0;background:transparent;padding:.7rem .8rem;border-radius:.8rem;text-align:right;color:var(--ink);width:100%}
+.di{display:flex;align-items:center;gap:.8rem;border:0;background:transparent;padding:.7rem .8rem;border-radius:.8rem;text-align:start;color:var(--ink);width:100%}
 .di svg{width:1.35rem;height:1.35rem;color:var(--mut)}
 .di .n{margin-inline-start:auto;font-size:.8rem;color:var(--mut)}
 .menu{position:fixed;top:3.4rem;left:.6rem;background:var(--card2);border:1px solid var(--line);border-radius:.9rem;z-index:21;min-width:13rem;padding:.35rem;display:none}
 .menu.on{display:block}
-.menu button{display:block;width:100%;text-align:right;background:transparent;border:0;padding:.7rem .85rem;border-radius:.6rem;color:var(--ink)}
+.menu button{display:block;width:100%;text-align:start;background:transparent;border:0;padding:.7rem .85rem;border-radius:.6rem;color:var(--ink)}
 .sheet{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-radius:1.4rem 1.4rem 0 0;z-index:21;padding:.6rem 1rem calc(1.1rem + env(safe-area-inset-bottom));transform:translateY(105%);transition:transform .22s}
 .sheet.on{transform:none}
 .grab{width:2.5rem;height:4px;border-radius:2px;background:var(--line);margin:0 auto .9rem}
@@ -123,6 +123,17 @@ label.l input,label.l select,label.l textarea{margin-top:.25rem}
 .sr .grow span{display:block;color:var(--mut);font-size:.82rem}
 .toast{position:fixed;bottom:9rem;left:50%;transform:translateX(-50%);background:var(--pill);color:var(--pillink);padding:.6rem 1.1rem;border-radius:.8rem;font-size:.9rem;z-index:30;max-width:90%}
 .hide{display:none!important}
+/* left-to-right languages (English, French) */
+html[dir=ltr] .bub.u{align-self:flex-end}
+html[dir=ltr] .lr{align-self:flex-start;flex-direction:row}
+html[dir=ltr] .lr .col{align-items:flex-start}
+html[dir=ltr] .bub.a{border-bottom-left-radius:.35rem}
+html[dir=ltr] .drawer{right:auto;left:0;transform:translateX(-100%)}
+html[dir=ltr] .drawer.on{transform:none}
+html[dir=ltr] .menu{left:auto;right:.6rem}
+html[dir=ltr] .sw::after{right:auto;left:3px}
+html[dir=ltr] .sw:checked::after{transform:translateX(1.2rem)}
+html[dir=ltr] .send svg{transform:scaleX(-1)}
 </style>
 </head>
 <body>
@@ -136,12 +147,12 @@ label.l input,label.l select,label.l textarea{margin-top:.25rem}
   <div class="body" id="body"></div>
   <div class="comp" id="comp">
     <div class="chips hide" id="chips">
-      <button class="chip" data-q="b:morning">☀️ خطة يومي</button>
-      <button class="chip" data-fill="ابحث لي عن ">🔎 ابحث لي…</button>
-      <button class="chip" data-fill="ذكّرني ">⏰ ذكّرني…</button>
-      <button class="chip" data-q="q:وش عندي من مهام وتذكيرات؟">📋 وش عندي؟</button>
-      <button class="chip" data-q="q:وش أهم الأخبار اليوم؟ باختصار">📰 أخبار اليوم</button>
-      <button class="chip" data-fill="لخّص لي هذا: ">📝 لخّص…</button>
+      <button class="chip" data-q="b:morning" data-t>☀️ خطة يومي</button>
+      <button class="chip" data-fill="ابحث لي عن " data-t>🔎 ابحث لي…</button>
+      <button class="chip" data-fill="ذكّرني " data-t>⏰ ذكّرني…</button>
+      <button class="chip" data-q="q:وش عندي من مهام وتذكيرات؟" data-t>📋 وش عندي؟</button>
+      <button class="chip" data-q="q:وش أهم الأخبار اليوم؟ باختصار" data-t>📰 أخبار اليوم</button>
+      <button class="chip" data-fill="لخّص لي هذا: " data-t>📝 لخّص…</button>
     </div>
     <textarea id="inp" rows="1" placeholder="اطلب من ميدوزا أي شيء…"></textarea>
     <div class="crow">
@@ -156,22 +167,22 @@ label.l input,label.l select,label.l textarea{margin-top:.25rem}
 <div class="scrim" id="scrim"></div>
 <nav class="drawer" id="drawer"></nav>
 <div class="menu" id="menu">
-  <button data-act="brief">☀️ خطة يومي الحين</button>
-  <button data-act="rename">✏️ سمّ المحادثة</button>
-  <button data-act="delchat">🗑️ احذف المحادثة</button>
-  <button data-go="set">⚙️ الإعدادات</button>
+  <button data-act="brief" data-t>☀️ خطة يومي الحين</button>
+  <button data-act="rename" data-t>✏️ سمّ المحادثة</button>
+  <button data-act="delchat" data-t>🗑️ احذف المحادثة</button>
+  <button data-go="set" data-t>⚙️ الإعدادات</button>
 </div>
 <div class="sheet" id="sheet">
   <div class="grab"></div>
   <div class="sgrid">
-    <button class="sa" data-fill="ابحث لي عن "><i>🔎</i>بحث</button>
-    <button class="sa" data-fill="ذكّرني "><i>⏰</i>تذكير</button>
-    <button class="sa" data-fill="أضف مهمة: "><i>✅</i>مهمة</button>
-    <button class="sa" data-fill="اضبط منبه الساعة "><i>⏱️</i>منبه</button>
-    <button class="sa" data-fill="اتصل على "><i>📞</i>اتصال</button>
-    <button class="sa" data-fill="افتح تطبيق "><i>📱</i>افتح تطبيق</button>
-    <button class="sa" data-fill="وين أقرب "><i>📍</i>خرائط</button>
-    <button class="sa" data-fill="احسب لي "><i>🧮</i>احسب</button>
+    <button class="sa" data-fill="ابحث لي عن "><i>🔎</i><span data-t>بحث</span></button>
+    <button class="sa" data-fill="ذكّرني "><i>⏰</i><span data-t>تذكير</span></button>
+    <button class="sa" data-fill="أضف مهمة: "><i>✅</i><span data-t>مهمة</span></button>
+    <button class="sa" data-fill="اضبط منبه الساعة "><i>⏱️</i><span data-t>منبه</span></button>
+    <button class="sa" data-fill="اتصل على "><i>📞</i><span data-t>اتصال</span></button>
+    <button class="sa" data-fill="افتح تطبيق "><i>📱</i><span data-t>افتح تطبيق</span></button>
+    <button class="sa" data-fill="وين أقرب "><i>📍</i><span data-t>خرائط</span></button>
+    <button class="sa" data-fill="احسب لي "><i>🧮</i><span data-t>احسب</span></button>
   </div>
 </div>
 <script>
@@ -182,6 +193,7 @@ var SVG={
  menu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h11M4 18h16"/></svg>',
  edit:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6"/><path d="M18.4 2.6a2 2 0 0 1 2.9 2.9L12 14.8 8 16l1.2-4z"/></svg>',
  more:'<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
+ backL:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg>',
  back:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg>',
  plus:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg>',
  up:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>',
@@ -217,6 +229,20 @@ function mascot(sz,cls){var k='m'+(mk++);return '<svg'+(cls?' class="'+cls+'"':'
 var PAGES={tasks:['المهام',SVG.tasks],rems:['التذكيرات',SVG.rem],mem:['ذاكرة ميدوزا',SVG.mem],set:['الإعدادات',SVG.set]};
 var MODELS=[['claude-opus-5-5','Opus 5.5','الأذكى'],['claude-sonnet-5-5','Sonnet 5.5','أسرع وأرخص'],['claude-haiku-5-5','Haiku 5.5','الأسرع والأرخص']];
 var FONTS={s:14,m:16,l:18,xl:20};
+var T={"صباح الخير":["Good morning","Bonjour"],"مساء النور":["Good afternoon","Bon après-midi"],"مساء الخير":["Good evening","Bonsoir"],"لحظة، ميدوزا تشتغل على طلبك…":["One moment, Medusa is working on it…","Un instant, Medusa s’en occupe…"],"هلا! أنا ميدوزا":["Hi! I’m Medusa","Salut ! Je suis Medusa"],"وكيلتك الشخصية: أبحث لك في الإنترنت، أذكّرك، أرتّب مهامك، أضبط منبهك، أفتح لك التطبيقات، وأسوي اللي تطلبه.":["Your personal agent: I search the web, remind you, organise your tasks, set alarms, open apps and do what you ask.","Votre agente personnelle : je cherche sur le web, je vous rappelle les choses, j’organise vos tâches, je règle vos alarmes, j’ouvre vos applis et je fais ce que vous demandez."],"وش أناديك؟":["What should I call you?","Comment dois-je vous appeler ?"],"اسمك":["Your name","Votre nom"],"مفتاح Claude API":["Claude API key","Clé API Claude"],"من console.anthropic.com ← API Keys. يبقى في جوالك بس.":["From console.anthropic.com → API Keys. It stays on your phone only.","Depuis console.anthropic.com → API Keys. Elle reste uniquement sur votre téléphone."],"يلا نبدأ":["Let’s start","C’est parti"],"اطلب مني أي شيء: «ذكّرني أتصل بأمي الساعة ٩»، «وش طقس الرياض بكرة؟»، «افتح يوتيوب»، «اضبط منبه ٦ الصبح».":["Ask me anything: “Remind me to call mum at 9”, “What’s the weather tomorrow?”, “Open YouTube”, “Set an alarm for 6 am”.","Demandez-moi n’importe quoi : « Rappelle-moi d’appeler maman à 9 h », « Quel temps demain ? », « Ouvre YouTube », « Mets une alarme à 6 h »."],"خطة يومي":["Plan my day","Planifier ma journée"],"نسخ":["Copy","Copier"],"ميدوزا تشتغل":["Medusa is working","Medusa travaille"],"مهامي":["My tasks","Mes tâches"],"ما فيه مهام. أضف هنا أو قول لميدوزا «أضف مهمة…».":["No tasks. Add one here or tell Medusa “Add a task…”.","Aucune tâche. Ajoutez-en ici ou dites à Medusa « Ajoute une tâche… »."],"تم":["Done","Fait"],"حذف":["Delete","Supprimer"],"مهمة جديدة":["New task","Nouvelle tâche"],"أضف":["Add","Ajouter"],"موعدها (اختياري)":["Due date (optional)","Échéance (facultatif)"],"امسح المنجزة":["Clear completed","Effacer les terminées"],"التذكيرات الجاية":["Upcoming reminders","Rappels à venir"],"ما فيه تذكيرات. قول لميدوزا «ذكّرني…» أو أضف هنا.":["No reminders. Tell Medusa “Remind me…” or add one here.","Aucun rappel. Dites à Medusa « Rappelle-moi… » ou ajoutez-en ici."],"يومي":["Daily","Quotidien"],"أسبوعي":["Weekly","Hebdo"],"تذكير جديد":["New reminder","Nouveau rappel"],"وش أذكّرك فيه؟":["What should I remind you of?","De quoi dois-je vous rappeler ?"],"متى؟":["When?","Quand ?"],"يتكرر؟":["Repeat?","Répéter ?"],"مرة وحدة":["Once","Une fois"],"كل يوم":["Every day","Chaque jour"],"كل أسبوع":["Every week","Chaque semaine"],"أضف التذكير":["Add reminder","Ajouter le rappel"],"وش تعرف ميدوزا عنك":["What Medusa knows about you","Ce que Medusa sait de vous"],"ميدوزا تستخدم هذي المعلومات في كل محادثة. تقدر تضيف أو تحذف.":["Medusa uses this in every chat. You can add or remove items.","Medusa utilise ces infos dans chaque discussion. Vous pouvez en ajouter ou en supprimer."],"لسا ما حفظت شيء. قول لها «تذكّري إني…».":["Nothing saved yet. Tell her “Remember that I…”.","Rien d’enregistré pour l’instant. Dites-lui « Retiens que je… »."],"معلومة عنك":["Something about you","Une info sur vous"],"احفظ":["Save","Enregistrer"],"عنك":["About you","À propos de vous"],"شخصية ميدوزا":["Medusa’s personality","Personnalité de Medusa"],"تعليمات دائمة لميدوزا (أسلوبها، وش تركّز عليه، وش تتجنب)":["Standing instructions for Medusa (her style, what to focus on, what to avoid)","Instructions permanentes pour Medusa (son style, ses priorités, ce qu’elle doit éviter)"],"مثلاً: ردودك قصيرة ومباشرة. ناديني أبو فهد. أنا مهندس وأهتم بالتقنية.":["e.g. Keep replies short and direct. Call me Sam. I’m an engineer into tech.","ex. : Réponses courtes et directes. Appelle-moi Sam. Je suis ingénieur et passionné de tech."],"العقل":["Brain","Cerveau"],"النموذج":["Model","Modèle"],"مستوى التفكير":["Thinking level","Niveau de réflexion"],"سريع":["Fast","Rapide"],"متوازن":["Balanced","Équilibré"],"عميق":["Deep","Approfondi"],"العميق أدق للمهام الصعبة بس أبطأ ويستهلك أكثر.":["Deep is more accurate for hard tasks but slower and uses more.","Approfondi est plus précis pour les tâches difficiles, mais plus lent et plus coûteux."],"القدرات":["Abilities","Capacités"],"البحث في الإنترنت":["Web search","Recherche web"],"أخبار، أسعار، طقس، وقراءة الروابط":["News, prices, weather and reading links","Actualités, prix, météo et lecture de liens"],"تشغيل الكود":["Run code","Exécuter du code"],"حسابات، تحليل أرقام، تحويلات":["Calculations, number crunching, conversions","Calculs, analyse de chiffres, conversions"],"رسائل ميدوزا التلقائية":["Medusa’s automatic messages","Messages automatiques de Medusa"],"رسالة الصبح":["Morning message","Message du matin"],"خطة يومك ومهامك":["Your day plan and tasks","Le plan de votre journée et vos tâches"],"رسالة المساء":["Evening message","Message du soir"],"وش خلّصت ووش باقي لبكرة":["What you finished and what’s left for tomorrow","Ce qui est fait et ce qui reste pour demain"],"جرّب إشعار":["Test notification","Tester une notification"],"المظهر":["Appearance","Apparence"],"الثيم":["Theme","Thème"],"داكن":["Dark","Sombre"],"فاتح":["Light","Clair"],"حسب الجوال":["System","Système"],"حجم الخط":["Text size","Taille du texte"],"صغير":["Small","Petit"],"متوسط":["Medium","Moyen"],"كبير":["Large","Grand"],"أكبر":["Larger","Très grand"],"هذا مثال على حجم الكلام في التطبيق.":["This is how text looks in the app.","Voici la taille du texte dans l’application."],"احفظ الإعدادات":["Save settings","Enregistrer les réglages"],"الحساب والبيانات":["Account and data","Compte et données"],"غيّر مفتاح API":["Change API key","Changer la clé API"],"احذف كل المحادثات":["Delete all chats","Supprimer toutes les discussions"],"امسح كل شيء":["Erase everything","Tout effacer"],"بياناتك ومفتاحك محفوظة في جوالك بس، وتنرسل المحادثة لـ Claude عشان ترد ميدوزا.":["Your data and key stay on your phone; chats are sent to Claude so Medusa can reply.","Vos données et votre clé restent sur votre téléphone ; les discussions sont envoyées à Claude pour que Medusa réponde."],"ميدوزا 2.2":["Medusa 2.2","Medusa 2.2"],"ميدوزا":["Medusa","Medusa"],"محادثة جديدة":["New chat","Nouvelle discussion"],"المحادثات":["Chats","Discussions"],"ما فيه محادثات بعد.":["No chats yet.","Aucune discussion pour l’instant."],"محادثة":["Chat","Discussion"],"القائمة":["Menu","Menu"],"رجوع":["Back","Retour"],"افتح التطبيق على جوالك.":["Open the app on your phone.","Ouvrez l’application sur votre téléphone."],"التعرّف على الصوت مو متوفر في جوالك":["Speech recognition isn’t available on your phone","La reconnaissance vocale n’est pas disponible sur votre téléphone"],"تم النسخ":["Copied","Copié"],"أرسلت إشعار تجريبي":["Test notification sent","Notification test envoyée"],"ابدأ محادثة أول":["Start a chat first","Commencez d’abord une discussion"],"اسم المحادثة":["Chat name","Nom de la discussion"],"تحذف هذي المحادثة؟":["Delete this chat?","Supprimer cette discussion ?"],"تبي تغيّر المفتاح؟":["Change the key?","Changer la clé ?"],"تحذف كل المحادثات؟":["Delete all chats?","Supprimer toutes les discussions ?"],"تمسح كل شيء (المحادثات، المهام، التذكيرات، الذاكرة، الإعدادات)؟":["Erase everything (chats, tasks, reminders, memory, settings)?","Tout effacer (discussions, tâches, rappels, mémoire, réglages) ?"],"تم حفظ الإعدادات ✅":["Settings saved ✅","Réglages enregistrés ✅"],"المفتاح لازم يبدأ بـ sk-ant-":["The key must start with sk-ant-","La clé doit commencer par sk-ant-"],"تم! ميدوزا جاهزة 🌿":["Done! Medusa is ready 🪼","C’est fait ! Medusa est prête 🪼"],"تمت الإضافة":["Added","Ajouté"],"الوقت هذا فات":["That time has passed","Cette heure est passée"],"بذكّرك ⏰":["I’ll remind you ⏰","Je vous le rappellerai ⏰"],"المهام":["Tasks","Tâches"],"التذكيرات":["Reminders","Rappels"],"ذاكرة ميدوزا":["Medusa’s memory","Mémoire de Medusa"],"الإعدادات":["Settings","Réglages"],"الأذكى":["Smartest","La plus intelligente"],"أسرع وأرخص":["Faster and cheaper","Plus rapide et moins chère"],"الأسرع والأرخص":["Fastest and cheapest","La plus rapide et la moins chère"],"اللغة":["Language","Langue"],"اطلب من ميدوزا أي شيء…":["Ask Medusa anything…","Demandez n’importe quoi à Medusa…"],"أوامر سريعة":["Quick actions","Actions rapides"],"اقتراحات":["Suggestions","Suggestions"],"تكلّم":["Speak","Parler"],"أرسل":["Send","Envoyer"],"المزيد":["More","Plus"],"☀️ خطة يومي":["☀️ Plan my day","☀️ Ma journée"],"🔎 ابحث لي…":["🔎 Search…","🔎 Chercher…"],"⏰ ذكّرني…":["⏰ Remind me…","⏰ Rappelle-moi…"],"📋 وش عندي؟":["📋 What’s on?","📋 Mon programme ?"],"📰 أخبار اليوم":["📰 Today’s news","📰 Actus du jour"],"📝 لخّص…":["📝 Summarise…","📝 Résumer…"],"ابحث لي عن":["Search for","Cherche"],"ذكّرني":["Remind me","Rappelle-moi"],"وش عندي من مهام وتذكيرات؟":["What tasks and reminders do I have?","Quelles tâches et quels rappels ai-je ?"],"وش أهم الأخبار اليوم؟ باختصار":["What are today’s top news? Briefly","Quelles sont les principales actualités du jour ? En bref"],"لخّص لي هذا:":["Summarise this:","Résume-moi ceci :"],"☀️ خطة يومي الحين":["☀️ Plan my day now","☀️ Planifier ma journée"],"✏️ سمّ المحادثة":["✏️ Rename chat","✏️ Renommer"],"🗑️ احذف المحادثة":["🗑️ Delete chat","🗑️ Supprimer la discussion"],"⚙️ الإعدادات":["⚙️ Settings","⚙️ Réglages"],"بحث":["Search","Chercher"],"تذكير":["Reminder","Rappel"],"مهمة":["Task","Tâche"],"منبه":["Alarm","Alarme"],"اتصال":["Call","Appel"],"افتح تطبيق":["Open app","Ouvrir une appli"],"خرائط":["Maps","Plans"],"احسب":["Calculate","Calculer"],"أضف مهمة:":["Add a task:","Ajoute une tâche :"],"اضبط منبه الساعة":["Set an alarm for","Mets une alarme à"],"اتصل على":["Call","Appelle"],"وين أقرب":["Where is the nearest","Où est le plus proche"],"احسب لي":["Calculate","Calcule"]};
+var L='ar';
+/* Translate an Arabic UI string into the app language; surrounding spaces are kept. */
+function t(s){if(L==='ar'||s==null)return s;var k=String(s).trim(),v=T[k];if(!v)return s;var i=s.indexOf(k);return s.slice(0,i)+v[L==='en'?0:1]+s.slice(i+k.length);}
+var LANGS=[['ar','العربية'],['en','English'],['fr','Français']];
+var LOCALE={ar:'ar-SA-u-nu-latn-ca-gregory',en:'en-GB',fr:'fr-FR'};
+/* Static parts of the page: chips, menu, quick actions, placeholder and labels. */
+function statics(){
+  [].forEach.call(document.querySelectorAll('[data-t]'),function(e){if(e._k==null)e._k=e.textContent;e.textContent=t(e._k);});
+  [].forEach.call(document.querySelectorAll('[aria-label]'),function(e){if(e._a==null)e._a=e.getAttribute('aria-label');e.setAttribute('aria-label',t(e._a));});
+  var i=$('inp');if(i._p==null)i._p=i.getAttribute('placeholder');i.setAttribute('placeholder',t(i._p));
+  document.title=t('ميدوزا');
+}
+
 
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
@@ -229,10 +255,10 @@ function saveD(d){call('saveData',JSON.stringify(d));}
 function hasKey(){return !!call('hasKey');}
 function S(d){return (d||D()).settings||{};}
 function toast(m){var o=document.querySelector('.toast');if(o)o.remove();var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove();},2200);}
-function greet(){var h=new Date().getHours();return h<12?'صباح الخير':h<18?'مساء النور':'مساء الخير';}
+function greet(){var h=new Date().getHours();return h<12?t('صباح الخير'):h<18?t('مساء النور'):t('مساء الخير');}
 function curChat(d){var cs=d.chats||[];for(var i=0;i<cs.length;i++)if(cs[i].id===d.current)return cs[i];return null;}
-function guard(){if(busy){toast('لحظة، ميدوزا تشتغل على طلبك…');return false;}return true;}
-function fmtAt(s){var d=new Date(s);if(isNaN(d))return s;return d.toLocaleString('ar-SA-u-nu-latn-ca-gregory',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}
+function guard(){if(busy){toast(t('لحظة، ميدوزا تشتغل على طلبك…'));return false;}return true;}
+function fmtAt(s){var d=new Date(s);if(isNaN(d))return s;return d.toLocaleString(LOCALE[L],{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}
 
 /* Light markdown for Lara's replies. Escape first, then add the few tags we allow. */
 function md(src){
@@ -256,64 +282,65 @@ function md(src){
 
 /* ---------------- views ---------------- */
 function vSetup(){
-  return '<div class="empty">'+mascot(140)+'<h2>هلا! أنا ميدوزا</h2>'+
-  '<p>وكيلتك الشخصية: أبحث لك في الإنترنت، أذكّرك، أرتّب مهامك، أضبط منبهك، أفتح لك التطبيقات، وأسوي اللي تطلبه.</p>'+
-  '<form id="fSetup" style="width:100%;max-width:22rem;text-align:right">'+
-  '<label class="l">وش أناديك؟<input id="sName" value="'+esc(S().name||'')+'" placeholder="اسمك"></label>'+
-  '<label class="l">مفتاح Claude API<input id="sKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." required></label>'+
-  '<p class="s" style="margin-bottom:1rem">من console.anthropic.com ← API Keys. يبقى في جوالك بس.</p>'+
-  '<div style="text-align:center"><button class="pillbtn" type="submit">يلا نبدأ</button></div></form></div>';
+  return '<div class="empty">'+mascot(140)+'<h2>'+t('هلا! أنا ميدوزا')+'</h2>'+
+  '<p>'+t('وكيلتك الشخصية: أبحث لك في الإنترنت، أذكّرك، أرتّب مهامك، أضبط منبهك، أفتح لك التطبيقات، وأسوي اللي تطلبه.')+'</p>'+
+  '<form id="fSetup" style="width:100%;max-width:22rem;text-align:start">'+
+  '<div style="margin-bottom:1rem">'+seg('lang',LANGS,L)+'</div>'+
+  '<label class="l">'+t('وش أناديك؟')+'<input id="sName" value="'+esc(S().name||'')+'" placeholder="'+t('اسمك')+'"></label>'+
+  '<label class="l">'+t('مفتاح Claude API')+'<input id="sKey" type="password" dir="ltr" autocomplete="off" placeholder="sk-ant-..." required></label>'+
+  '<p class="s" style="margin-bottom:1rem">'+t('من console.anthropic.com ← API Keys. يبقى في جوالك بس.')+'</p>'+
+  '<div style="text-align:center"><button class="pillbtn" type="submit">'+t('يلا نبدأ')+'</button></div></form></div>';
 }
 
 function vChat(){
   var d=D(),c=curChat(d),ms=(c&&c.msgs)||[],nm=S(d).name;
   if(!ms.length&&!pending&&!busy){
-    return '<div class="empty">'+mascot(150)+'<h2>'+greet()+(nm?' يا '+esc(nm):'')+'</h2>'+
-      '<p>اطلب مني أي شيء: «ذكّرني أتصل بأمي الساعة ٩»، «وش طقس الرياض بكرة؟»، «افتح يوتيوب»، «اضبط منبه ٦ الصبح».</p>'+
-      '<button class="pillbtn" data-q="b:morning">خطة يومي</button></div>';
+    return '<div class="empty">'+mascot(150)+'<h2>'+greet()+(nm?(L==='ar'?' يا ':', ')+esc(nm):'')+'</h2>'+
+      '<p>'+t('اطلب مني أي شيء: «ذكّرني أتصل بأمي الساعة ٩»، «وش طقس الرياض بكرة؟»، «افتح يوتيوب»، «اضبط منبه ٦ الصبح».')+'</p>'+
+      '<button class="pillbtn" data-q="b:morning">'+t('خطة يومي')+'</button></div>';
   }
   var o='<div class="msgs">';
   ms.forEach(function(m,i){
     if(m.r==='u')o+='<div class="bub u">'+esc(m.t)+'</div>';
-    else o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a">'+md(m.t)+'</div><div class="acts"><button data-copy="'+i+'">نسخ</button></div></div></div>';
+    else o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a">'+md(m.t)+'</div><div class="acts"><button data-copy="'+i+'">'+t('نسخ')+'</button></div></div></div>';
   });
   if(pending)o+='<div class="bub u">'+esc(pending)+'</div>';
-  if(busy)o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a dots" aria-label="ميدوزا تشتغل"><span></span><span></span><span></span></div></div></div>';
+  if(busy)o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a dots" aria-label="'+t('ميدوزا تشتغل')+'"><span></span><span></span><span></span></div></div></div>';
   return o+'</div>';
 }
 
 function vTasks(){
-  var d=D(),ts=d.tasks||[],o='<section class="card"><p class="t">مهامي</p>';
-  if(!ts.length)o+='<p class="s">ما فيه مهام. أضف هنا أو قول لميدوزا «أضف مهمة…».</p>';
+  var d=D(),ts=d.tasks||[],o='<section class="card"><p class="t">'+t('مهامي')+'</p>';
+  if(!ts.length)o+='<p class="s">'+t('ما فيه مهام. أضف هنا أو قول لميدوزا «أضف مهمة…».')+'</p>';
   ts.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9');}).forEach(function(x){
     var late=!x.done&&x.due&&x.due<today();
-    o+='<div class="r'+(x.done?' done':'')+'"><button class="chk'+(x.done?' on':'')+'" data-task="'+esc(x.id)+'" aria-label="تم">'+(x.done?'✓':'')+'</button><span class="grow">'+esc(x.title)+'</span>'+
-      (x.due?'<span class="tag"'+(late?' style="color:var(--bad)"':'')+'>'+esc(x.due)+'</span>':'')+'<button class="x" data-deltask="'+esc(x.id)+'" aria-label="حذف">×</button></div>';
+    o+='<div class="r'+(x.done?' done':'')+'"><button class="chk'+(x.done?' on':'')+'" data-task="'+esc(x.id)+'" aria-label="'+t('تم')+'">'+(x.done?'✓':'')+'</button><span class="grow">'+esc(x.title)+'</span>'+
+      (x.due?'<span class="tag"'+(late?' style="color:var(--bad)"':'')+'>'+esc(x.due)+'</span>':'')+'<button class="x" data-deltask="'+esc(x.id)+'" aria-label="'+t('حذف')+'">×</button></div>';
   });
-  o+='<form id="fTask"><div class="add"><input id="tT" placeholder="مهمة جديدة" required><button class="btn">أضف</button></div>'+
-    '<label class="l" style="margin-top:.5rem">موعدها (اختياري)<input id="tD" type="date"></label></form>';
-  if(ts.some(function(x){return x.done;}))o+='<button class="ghost" data-act="cleardone">امسح المنجزة</button>';
+  o+='<form id="fTask"><div class="add"><input id="tT" placeholder="'+t('مهمة جديدة')+'" required><button class="btn">'+t('أضف')+'</button></div>'+
+    '<label class="l" style="margin-top:.5rem">'+t('موعدها (اختياري)')+'<input id="tD" type="date"></label></form>';
+  if(ts.some(function(x){return x.done;}))o+='<button class="ghost" data-act="cleardone">'+t('امسح المنجزة')+'</button>';
   return o+'</section>';
 }
 
 function vRems(){
-  var d=D(),rs=(d.reminders||[]).slice().sort(function(a,b){return (a.at||'').localeCompare(b.at||'');}),o='<section class="card"><p class="t">التذكيرات الجاية</p>';
-  if(!rs.length)o+='<p class="s">ما فيه تذكيرات. قول لميدوزا «ذكّرني…» أو أضف هنا.</p>';
-  var RP={daily:'يومي',weekly:'أسبوعي'};
-  rs.forEach(function(r){o+='<div class="r"><span class="grow">'+esc(r.text)+'<br><span class="s">'+esc(fmtAt(r.at))+'</span></span>'+(RP[r.repeat]?'<span class="tag">'+RP[r.repeat]+'</span>':'')+'<button class="x" data-delrem="'+esc(r.id)+'" aria-label="حذف">×</button></div>';});
-  var t=new Date(Date.now()+36e5);
-  var dv=t.getFullYear()+'-'+pad(t.getMonth()+1)+'-'+pad(t.getDate())+'T'+pad(t.getHours())+':00';
-  o+='</section><section class="card"><p class="t">تذكير جديد</p><form id="fRem"><label class="l">وش أذكّرك فيه؟<input id="rT" required></label>'+
-    '<div class="grid2"><label class="l">متى؟<input id="rA" type="datetime-local" value="'+dv+'" required></label><label class="l">يتكرر؟<select id="rR"><option value="none">مرة وحدة</option><option value="daily">كل يوم</option><option value="weekly">كل أسبوع</option></select></label></div>'+
-    '<button class="btn" style="width:100%">أضف التذكير</button></form></section>';
+  var d=D(),rs=(d.reminders||[]).slice().sort(function(a,b){return (a.at||'').localeCompare(b.at||'');}),o='<section class="card"><p class="t">'+t('التذكيرات الجاية')+'</p>';
+  if(!rs.length)o+='<p class="s">'+t('ما فيه تذكيرات. قول لميدوزا «ذكّرني…» أو أضف هنا.')+'</p>';
+  var RP={daily:t('يومي'),weekly:t('أسبوعي')};
+  rs.forEach(function(r){o+='<div class="r"><span class="grow">'+esc(r.text)+'<br><span class="s">'+esc(fmtAt(r.at))+'</span></span>'+(RP[r.repeat]?'<span class="tag">'+RP[r.repeat]+'</span>':'')+'<button class="x" data-delrem="'+esc(r.id)+'" aria-label="'+t('حذف')+'">×</button></div>';});
+  var tm=new Date(Date.now()+36e5);
+  var dv=tm.getFullYear()+'-'+pad(tm.getMonth()+1)+'-'+pad(tm.getDate())+'T'+pad(tm.getHours())+':00';
+  o+='</section><section class="card"><p class="t">'+t('تذكير جديد')+'</p><form id="fRem"><label class="l">'+t('وش أذكّرك فيه؟')+'<input id="rT" required></label>'+
+    '<div class="grid2"><label class="l">'+t('متى؟')+'<input id="rA" type="datetime-local" value="'+dv+'" required></label><label class="l">'+t('يتكرر؟')+'<select id="rR"><option value="none">'+t('مرة وحدة')+'</option><option value="daily">'+t('كل يوم')+'</option><option value="weekly">'+t('كل أسبوع')+'</option></select></label></div>'+
+    '<button class="btn" style="width:100%">'+t('أضف التذكير')+'</button></form></section>';
   return o;
 }
 
 function vMem(){
-  var d=D(),m=d.memory||[],o='<section class="card"><p class="t">وش تعرف ميدوزا عنك</p><p class="s" style="margin-bottom:.4rem">ميدوزا تستخدم هذي المعلومات في كل محادثة. تقدر تضيف أو تحذف.</p>';
-  if(!m.length)o+='<p class="s">لسا ما حفظت شيء. قول لها «تذكّري إني…».</p>';
-  m.forEach(function(x,i){o+='<div class="r"><span class="grow">'+esc(x)+'</span><button class="x" data-mem="'+i+'" aria-label="حذف">×</button></div>';});
-  return o+'<form id="fMem" class="add"><input id="mT" placeholder="معلومة عنك" required><button class="btn">احفظ</button></form></section>';
+  var d=D(),m=d.memory||[],o='<section class="card"><p class="t">'+t('وش تعرف ميدوزا عنك')+'</p><p class="s" style="margin-bottom:.4rem">'+t('ميدوزا تستخدم هذي المعلومات في كل محادثة. تقدر تضيف أو تحذف.')+'</p>';
+  if(!m.length)o+='<p class="s">'+t('لسا ما حفظت شيء. قول لها «تذكّري إني…».')+'</p>';
+  m.forEach(function(x,i){o+='<div class="r"><span class="grow">'+esc(x)+'</span><button class="x" data-mem="'+i+'" aria-label="'+t('حذف')+'">×</button></div>';});
+  return o+'<form id="fMem" class="add"><input id="mT" placeholder="'+t('معلومة عنك')+'" required><button class="btn">'+t('احفظ')+'</button></form></section>';
 }
 
 function seg(id,opts,val){return '<div class="seg" data-seg="'+id+'">'+opts.map(function(o){return '<button type="button" data-v="'+o[0]+'" class="'+(o[0]===val?'on':'')+'">'+o[1]+'</button>';}).join('')+'</div>';}
@@ -321,40 +348,41 @@ function sw(id,label,sub,on){return '<label class="sr"><span class="grow"><b>'+l
 function vSet(){
   var d=D(),s=S(d),o='';
   var model=s.model||'claude-opus-5-5',eff=s.effort||'medium',font=s.font||'m',theme=s.theme||'dark';
-  o+='<section class="card"><p class="t">عنك</p><label class="l">اسمك<input id="sN" value="'+esc(s.name||'')+'"></label></section>';
-  o+='<section class="card"><p class="t">شخصية ميدوزا</p><label class="l">تعليمات دائمة لميدوزا (أسلوبها، وش تركّز عليه، وش تتجنب)'+
-    '<textarea class="f" id="sP" placeholder="مثلاً: ردودك قصيرة ومباشرة. ناديني أبو فهد. أنا مهندس وأهتم بالتقنية.">'+esc(s.persona||'')+'</textarea></label></section>';
-  o+='<section class="card"><p class="t">العقل</p><label class="l">النموذج<select id="sM">'+MODELS.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===model?' selected':'')+'>'+m[1]+' — '+m[2]+'</option>';}).join('')+'</select></label>'+
-    '<p class="s" style="margin:.2rem 0 .35rem">مستوى التفكير</p>'+seg('effort',[['low','سريع'],['medium','متوازن'],['high','عميق']],eff)+
-    '<p class="s" style="margin-top:.4rem">العميق أدق للمهام الصعبة بس أبطأ ويستهلك أكثر.</p></section>';
-  o+='<section class="card"><p class="t">القدرات</p>'+
-    sw('sWeb','البحث في الإنترنت','أخبار، أسعار، طقس، وقراءة الروابط',s.web!==false)+
-    sw('sCode','تشغيل الكود','حسابات، تحليل أرقام، تحويلات',s.code!==false)+'</section>';
-  o+='<section class="card"><p class="t">رسائل ميدوزا التلقائية</p>'+
-    sw('sMo','رسالة الصبح','خطة يومك ومهامك',s.morningOn!==false)+'<input type="time" id="sMt" value="'+esc(s.morning||'08:00')+'">'+
-    sw('sEv','رسالة المساء','وش خلّصت ووش باقي لبكرة',!!s.eveningOn)+'<input type="time" id="sEt" value="'+esc(s.evening||'21:00')+'">'+
-    '<div style="margin-top:.7rem"><button type="button" class="ghost" data-act="test">جرّب إشعار</button></div></section>';
-  o+='<section class="card"><p class="t">المظهر</p><p class="s" style="margin-bottom:.35rem">الثيم</p>'+seg('theme',[['dark','داكن'],['light','فاتح'],['auto','حسب الجوال']],theme)+
-    '<p class="s" style="margin:.8rem 0 .35rem">حجم الخط</p>'+seg('font',[['s','صغير'],['m','متوسط'],['l','كبير'],['xl','أكبر']],font)+
-    '<p style="margin:.6rem 0 0">هذا مثال على حجم الكلام في التطبيق.</p></section>';
-  o+='<button class="btn" data-act="saveset" style="width:100%;margin-bottom:.8rem">احفظ الإعدادات</button>';
-  o+='<section class="card"><p class="t">الحساب والبيانات</p><div class="row" style="flex-wrap:wrap">'+
-    '<button class="ghost" data-act="key">غيّر مفتاح API</button><button class="ghost" data-act="clearchats">احذف كل المحادثات</button>'+
-    '<button class="ghost bad" data-act="wipe">امسح كل شيء</button></div>'+
-    '<p class="s" style="margin-top:.7rem">بياناتك ومفتاحك محفوظة في جوالك بس، وتنرسل المحادثة لـ Claude عشان ترد ميدوزا.</p></section>';
-  o+='<p class="s" style="text-align:center;margin:1rem 0">ميدوزا 2.1</p>';
+  o+='<section class="card"><p class="t">'+t('عنك')+'</p><label class="l">'+t('اسمك')+'<input id="sN" value="'+esc(s.name||'')+'"></label></section>';
+  o+='<section class="card"><p class="t">'+t('شخصية ميدوزا')+'</p><label class="l">'+t('تعليمات دائمة لميدوزا (أسلوبها، وش تركّز عليه، وش تتجنب)')+
+    '<textarea class="f" id="sP" placeholder="'+t('مثلاً: ردودك قصيرة ومباشرة. ناديني أبو فهد. أنا مهندس وأهتم بالتقنية.')+'">'+esc(s.persona||'')+'</textarea></label></section>';
+  o+='<section class="card"><p class="t">'+t('العقل')+'</p><label class="l">'+t('النموذج')+'<select id="sM">'+MODELS.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===model?' selected':'')+'>'+m[1]+' — '+t(m[2])+'</option>';}).join('')+'</select></label>'+
+    '<p class="s" style="margin:.2rem 0 .35rem">'+t('مستوى التفكير')+'</p>'+seg('effort',[['low',t('سريع')],['medium',t('متوازن')],['high',t('عميق')]],eff)+
+    '<p class="s" style="margin-top:.4rem">'+t('العميق أدق للمهام الصعبة بس أبطأ ويستهلك أكثر.')+'</p></section>';
+  o+='<section class="card"><p class="t">'+t('القدرات')+'</p>'+
+    sw('sWeb',t('البحث في الإنترنت'),t('أخبار، أسعار، طقس، وقراءة الروابط'),s.web!==false)+
+    sw('sCode',t('تشغيل الكود'),t('حسابات، تحليل أرقام، تحويلات'),s.code!==false)+'</section>';
+  o+='<section class="card"><p class="t">'+t('رسائل ميدوزا التلقائية')+'</p>'+
+    sw('sMo',t('رسالة الصبح'),t('خطة يومك ومهامك'),s.morningOn!==false)+'<input type="time" id="sMt" value="'+esc(s.morning||'08:00')+'">'+
+    sw('sEv',t('رسالة المساء'),t('وش خلّصت ووش باقي لبكرة'),!!s.eveningOn)+'<input type="time" id="sEt" value="'+esc(s.evening||'21:00')+'">'+
+    '<div style="margin-top:.7rem"><button type="button" class="ghost" data-act="test">'+t('جرّب إشعار')+'</button></div></section>';
+  o+='<section class="card"><p class="t">'+t('المظهر')+'</p><p class="s" style="margin-bottom:.35rem">'+t('الثيم')+'</p>'+seg('theme',[['dark',t('داكن')],['light',t('فاتح')],['auto',t('حسب الجوال')]],theme)+
+    '<p class="s" style="margin:.8rem 0 .35rem">'+t('حجم الخط')+'</p>'+seg('font',[['s',t('صغير')],['m',t('متوسط')],['l',t('كبير')],['xl',t('أكبر')]],font)+
+    '<p style="margin:.6rem 0 0">'+t('هذا مثال على حجم الكلام في التطبيق.')+'</p></section>';
+  o+='<section class="card"><p class="t">'+t('اللغة')+' · Language · Langue</p>'+seg('lang',LANGS,L)+'</section>';
+  o+='<button class="btn" data-act="saveset" style="width:100%;margin-bottom:.8rem">'+t('احفظ الإعدادات')+'</button>';
+  o+='<section class="card"><p class="t">'+t('الحساب والبيانات')+'</p><div class="row" style="flex-wrap:wrap">'+
+    '<button class="ghost" data-act="key">'+t('غيّر مفتاح API')+'</button><button class="ghost" data-act="clearchats">'+t('احذف كل المحادثات')+'</button>'+
+    '<button class="ghost bad" data-act="wipe">'+t('امسح كل شيء')+'</button></div>'+
+    '<p class="s" style="margin-top:.7rem">'+t('بياناتك ومفتاحك محفوظة في جوالك بس، وتنرسل المحادثة لـ Claude عشان ترد ميدوزا.')+'</p></section>';
+  o+='<p class="s" style="text-align:center;margin:1rem 0">'+t('ميدوزا 2.2')+'</p>';
   return o;
 }
 
 function vDrawer(){
   var d=D(),cs=(d.chats||[]).filter(function(c){return (c.msgs||[]).length;}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
-  var o='<div class="dh">'+mascot(36)+'<b>ميدوزا</b></div><button class="newc" data-act="new">'+SVG.edit+'<span>محادثة جديدة</span></button>';
-  o+='<div class="dl">المحادثات</div><div class="chats">';
-  if(!cs.length)o+='<p class="s" style="padding:.3rem .8rem">ما فيه محادثات بعد.</p>';
-  cs.forEach(function(c){o+='<div class="ci'+(c.id===d.current&&page==='chat'?' on':'')+'"><button class="o" data-chat="'+esc(c.id)+'">'+esc(c.title||'محادثة')+'</button><button class="x" data-delchat="'+esc(c.id)+'" aria-label="حذف">×</button></div>';});
+  var o='<div class="dh">'+mascot(36)+'<b>'+t('ميدوزا')+'</b></div><button class="newc" data-act="new">'+SVG.edit+'<span>'+t('محادثة جديدة')+'</span></button>';
+  o+='<div class="dl">'+t('المحادثات')+'</div><div class="chats">';
+  if(!cs.length)o+='<p class="s" style="padding:.3rem .8rem">'+t('ما فيه محادثات بعد.')+'</p>';
+  cs.forEach(function(c){o+='<div class="ci'+(c.id===d.current&&page==='chat'?' on':'')+'"><button class="o" data-chat="'+esc(c.id)+'">'+esc(c.title||t('محادثة'))+'</button><button class="x" data-delchat="'+esc(c.id)+'" aria-label="'+t('حذف')+'">×</button></div>';});
   o+='</div><div class="dl"></div>';
   var n={tasks:(d.tasks||[]).filter(function(x){return !x.done;}).length,rems:(d.reminders||[]).length,mem:(d.memory||[]).length};
-  Object.keys(PAGES).forEach(function(k){o+='<button class="di" data-go="'+k+'">'+PAGES[k][1]+'<span>'+PAGES[k][0]+'</span>'+(n[k]?'<span class="n">'+n[k]+'</span>':'')+'</button>';});
+  Object.keys(PAGES).forEach(function(k){o+='<button class="di" data-go="'+k+'">'+PAGES[k][1]+'<span>'+t(PAGES[k][0])+'</span>'+(n[k]?'<span class="n">'+n[k]+'</span>':'')+'</button>';});
   return o;
 }
 
@@ -363,6 +391,8 @@ function applyLook(s){
   var th=s.theme||'dark';
   if(th==='auto')th=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
   document.documentElement.setAttribute('data-theme',th);
+  var lg=s.lang==='en'||s.lang==='fr'?s.lang:'ar';
+  if(lg!==L||!statics.done){L=lg;document.documentElement.lang=L;var dr=$('drawer');dr.style.transition='none';document.documentElement.dir=L==='ar'?'rtl':'ltr';statics();statics.done=1;void dr.offsetWidth;dr.style.transition='';}
   document.documentElement.style.setProperty('--fs',(FONTS[s.font||'m']||16)+'px');
   call('setBars',th==='light'?'#f5f8fa':'#000000');
 }
@@ -370,17 +400,17 @@ function applyLook(s){
 function render(){
   var ready=hasKey(),chat=page==='chat',d=D();
   applyLook(S(d));
-  $('bMenu').innerHTML=(chat||!ready)?SVG.menu:SVG.back;
-  $('bMenu').setAttribute('aria-label',(chat||!ready)?'القائمة':'رجوع');
+  $('bMenu').innerHTML=(chat||!ready)?SVG.menu:L==='ar'?SVG.back:SVG.backL;
+  $('bMenu').setAttribute('aria-label',(chat||!ready)?t('القائمة'):t('رجوع'));
   $('bMenu').style.visibility=ready?'visible':'hidden';
   $('bNew').style.visibility=$('bMore').style.visibility=(ready&&chat)?'visible':'hidden';
   var c=curChat(d);
-  $('title').textContent=!ready?'':chat?((c&&c.title)||'ميدوزا'):PAGES[page][0];
+  $('title').textContent=!ready?'':chat?((c&&c.title)||t('ميدوزا')):t(PAGES[page][0]);
   $('comp').classList.toggle('hide',!ready||!chat);
   $('chips').classList.toggle('hide',!chipsOn);
   $('bChips').innerHTML=chipsOn?SVG.down:SVG.up;
   $('bSend').disabled=busy;
-  if(!A){$('body').innerHTML='<div class="empty">'+mascot(140)+'<h2>ميدوزا</h2><p>افتح التطبيق على جوالك.</p></div>';return;}
+  if(!A){$('body').innerHTML='<div class="empty">'+mascot(140)+'<h2>'+t('ميدوزا')+'</h2><p>'+t('افتح التطبيق على جوالك.')+'</p></div>';return;}
   $('body').innerHTML=!ready?vSetup():({chat:vChat,tasks:vTasks,rems:vRems,mem:vMem,set:vSet})[page]();
   $('drawer').innerHTML=vDrawer();
   if(ready&&chat)scrollChat();
@@ -412,7 +442,7 @@ function grow(){var i=$('inp');i.style.height='auto';i.style.height=Math.min(i.s
 $('inp').addEventListener('input',grow);
 $('bSend').innerHTML=SVG.send;$('bMic').innerHTML=SVG.mic;$('bPlus').innerHTML=SVG.plus;$('bNew').innerHTML=SVG.edit;$('bMore').innerHTML=SVG.more;
 $('bSend').onclick=function(){var q=$('inp').value.trim();if(!q)return;$('inp').value='';grow();send(q);};
-$('bMic').onclick=function(){if(call('listen')===false)toast('التعرّف على الصوت مو متوفر في جوالك');};
+$('bMic').onclick=function(){if(call('listen')===false)toast(t('التعرّف على الصوت مو متوفر في جوالك'));};
 $('bChips').onclick=function(){chipsOn=!chipsOn;render();};
 $('bPlus').onclick=function(){open('sheet');};
 $('bMenu').onclick=function(){if(page!=='chat')go('chat');else open('drawer');};
@@ -425,32 +455,33 @@ document.addEventListener('click',function(e){
   if(b.tagName==='A'){e.preventDefault();var h=b.getAttribute('href')||'';if(/^https:\/\//.test(h))location.href=h;return;}
   var ds=b.dataset,d,s;
   if(ds.v&&b.parentNode.dataset.seg){[].forEach.call(b.parentNode.children,function(x){x.classList.toggle('on',x===b);});
+    if(b.parentNode.dataset.seg==='lang'){setLang(ds.v);return;}
     if(b.parentNode.dataset.seg==='font'||b.parentNode.dataset.seg==='theme'){var p={};p[b.parentNode.dataset.seg]=ds.v;applyLook(Object.assign({},S(),readLook(),p));}return;}
   if(ds.go){go(ds.go);return;}
-  if(ds.fill!=null){fill(ds.fill);return;}
-  if(ds.q){if(ds.q.indexOf('b:')===0)send('',ds.q.slice(2));else send(ds.q.slice(2));return;}
-  if(ds.copy!=null){d=D();var c=curChat(d);if(c&&c.msgs[+ds.copy]){call('copy',c.msgs[+ds.copy].t);toast('تم النسخ');}return;}
+  if(ds.fill!=null){fill(t(ds.fill));return;}
+  if(ds.q){if(ds.q.indexOf('b:')===0)send('',ds.q.slice(2));else send(t(ds.q.slice(2)));return;}
+  if(ds.copy!=null){d=D();var c=curChat(d);if(c&&c.msgs[+ds.copy]){call('copy',c.msgs[+ds.copy].t);toast(t('تم النسخ'));}return;}
   if(ds.chat){if(!guard())return;d=D();d.current=ds.chat;saveD(d);go('chat');return;}
   if(ds.act){
     var a=ds.act;closeAll();
     if(a==='new')return newChat();
     if(a==='brief')return send('','morning');
-    if(a==='test'){call('testNotification');toast('أرسلت إشعار تجريبي');return;}
+    if(a==='test'){call('testNotification');toast(t('أرسلت إشعار تجريبي'));return;}
     if(a==='saveset')return saveSettings();
     if(!guard())return;
     d=D();
-    if(a==='rename'){var c2=curChat(d);if(!c2){toast('ابدأ محادثة أول');return;}var nt=prompt('اسم المحادثة',c2.title||'');if(nt==null)return;c2.title=nt.trim();}
-    else if(a==='delchat'){if(!curChat(d)||!confirm('تحذف هذي المحادثة؟'))return;d.chats=(d.chats||[]).filter(function(x){return x.id!==d.current;});d.current='';}
-    else if(a==='key'){if(!confirm('تبي تغيّر المفتاح؟'))return;call('setKey','');render();return;}
-    else if(a==='clearchats'){if(!confirm('تحذف كل المحادثات؟'))return;d.chats=[];d.current='';}
-    else if(a==='wipe'){if(!confirm('تمسح كل شيء (المحادثات، المهام، التذكيرات، الذاكرة، الإعدادات)؟'))return;d={};call('setKey','');}
+    if(a==='rename'){var c2=curChat(d);if(!c2){toast(t('ابدأ محادثة أول'));return;}var nt=prompt(t('اسم المحادثة'),c2.title||'');if(nt==null)return;c2.title=nt.trim();}
+    else if(a==='delchat'){if(!curChat(d)||!confirm(t('تحذف هذي المحادثة؟')))return;d.chats=(d.chats||[]).filter(function(x){return x.id!==d.current;});d.current='';}
+    else if(a==='key'){if(!confirm(t('تبي تغيّر المفتاح؟')))return;call('setKey','');render();return;}
+    else if(a==='clearchats'){if(!confirm(t('تحذف كل المحادثات؟')))return;d.chats=[];d.current='';}
+    else if(a==='wipe'){if(!confirm(t('تمسح كل شيء (المحادثات، المهام، التذكيرات، الذاكرة، الإعدادات)؟')))return;d={};call('setKey','');}
     else if(a==='cleardone'){d.tasks=(d.tasks||[]).filter(function(x){return !x.done;});}
     else return;
     saveD(d);render();return;
   }
   if(!guard())return;
   d=D();
-  if(ds.delchat){if(!confirm('تحذف هذي المحادثة؟'))return;d.chats=(d.chats||[]).filter(function(x){return x.id!==ds.delchat;});if(d.current===ds.delchat)d.current='';}
+  if(ds.delchat){if(!confirm(t('تحذف هذي المحادثة؟')))return;d.chats=(d.chats||[]).filter(function(x){return x.id!==ds.delchat;});if(d.current===ds.delchat)d.current='';}
   else if(ds.task){(d.tasks||[]).forEach(function(x){if(x.id===ds.task)x.done=!x.done;});}
   else if(ds.deltask){d.tasks=(d.tasks||[]).filter(function(x){return x.id!==ds.deltask;});}
   else if(ds.delrem){d.reminders=(d.reminders||[]).filter(function(x){return x.id!==ds.delrem;});}
@@ -458,6 +489,11 @@ document.addEventListener('click',function(e){
   else return;
   saveD(d);render();
 });
+function setLang(v){
+  if(page==='set'&&$('sN'))return saveSettings();
+  var d=D();d.settings=d.settings||{};var nm=$('sName')&&$('sName').value,k=$('sKey')&&$('sKey').value;d.settings.lang=v;saveD(d);render();
+  if(nm!=null&&$('sName')){$('sName').value=nm;$('sKey').value=k;}
+}
 function segVal(id){var b=document.querySelector('[data-seg="'+id+'"] .on');return b?b.dataset.v:null;}
 function readLook(){var o={};var f=segVal('font'),t=segVal('theme');if(f)o.font=f;if(t)o.theme=t;return o;}
 function saveSettings(){
@@ -466,22 +502,22 @@ function saveSettings(){
   s.name=$('sN').value.trim();s.persona=$('sP').value;s.model=$('sM').value;s.effort=segVal('effort')||'medium';
   s.web=$('sWeb').checked;s.code=$('sCode').checked;
   s.morningOn=$('sMo').checked;s.morning=$('sMt').value||'08:00';s.eveningOn=$('sEv').checked;s.evening=$('sEt').value||'21:00';
-  s.theme=segVal('theme')||'dark';s.font=segVal('font')||'m';
-  d.settings=s;saveD(d);toast('تم حفظ الإعدادات ✅');render();
+  s.theme=segVal('theme')||'dark';s.font=segVal('font')||'m';s.lang=segVal('lang')||L;
+  d.settings=s;saveD(d);render();toast(t('تم حفظ الإعدادات ✅'));
 }
 document.addEventListener('submit',function(e){
   e.preventDefault();var f=e.target;
   if(f.id==='fSetup'){
-    var key=$('sKey').value.trim();if(key.indexOf('sk-ant-')!==0){toast('المفتاح لازم يبدأ بـ sk-ant-');return;}
+    var key=$('sKey').value.trim();if(key.indexOf('sk-ant-')!==0){toast(t('المفتاح لازم يبدأ بـ sk-ant-'));return;}
     var d0=D();d0.settings=d0.settings||{};d0.settings.name=$('sName').value.trim();saveD(d0);
-    call('setKey',key);page='chat';render();toast('تم! ميدوزا جاهزة 🌿');return;
+    call('setKey',key);page='chat';render();toast(t('تم! ميدوزا جاهزة 🌿'));return;
   }
   if(!guard())return;
   var d=D(),id=Date.now().toString(36);
-  if(f.id==='fTask'){d.tasks=d.tasks||[];var t={id:'t'+id,title:$('tT').value.trim(),done:false};if($('tD').value)t.due=$('tD').value;d.tasks.push(t);toast('تمت الإضافة');}
+  if(f.id==='fTask'){d.tasks=d.tasks||[];var tk={id:'t'+id,title:$('tT').value.trim(),done:false};if($('tD').value)tk.due=$('tD').value;d.tasks.push(tk);toast(t('تمت الإضافة'));}
   else if(f.id==='fRem'){
-    var at=$('rA').value;if(!at)return;if(new Date(at)<new Date()&&$('rR').value==='none'){toast('الوقت هذا فات');return;}
-    d.reminders=d.reminders||[];d.reminders.push({id:'r'+id,text:$('rT').value.trim(),at:at.slice(0,16),repeat:$('rR').value});toast('بذكّرك ⏰');
+    var at=$('rA').value;if(!at)return;if(new Date(at)<new Date()&&$('rR').value==='none'){toast(t('الوقت هذا فات'));return;}
+    d.reminders=d.reminders||[];d.reminders.push({id:'r'+id,text:$('rT').value.trim(),at:at.slice(0,16),repeat:$('rR').value});toast(t('بذكّرك ⏰'));
   }
   else if(f.id==='fMem'){d.memory=d.memory||[];d.memory.push($('mT').value.trim());}
   else return;

@@ -105,13 +105,13 @@ final class Lara {
                     i = new Intent(AlarmClock.ACTION_SET_ALARM)
                             .putExtra(AlarmClock.EXTRA_HOUR, t.getHour())
                             .putExtra(AlarmClock.EXTRA_MINUTES, t.getMinute())
-                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "ميدوزا"));
+                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "Medusa"));
                     break;
                 }
                 case "timer":
                     i = new Intent(AlarmClock.ACTION_SET_TIMER)
                             .putExtra(AlarmClock.EXTRA_LENGTH, a.optInt("seconds", 60))
-                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "ميدوزا"))
+                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "Medusa"))
                             .putExtra(AlarmClock.EXTRA_SKIP_UI, false);
                     break;
                 case "maps":
@@ -129,7 +129,7 @@ final class Lara {
                 }
                 case "share":
                     i = Intent.createChooser(new Intent(Intent.ACTION_SEND).setType("text/plain")
-                            .putExtra(Intent.EXTRA_TEXT, a.optString("text")), "مشاركة");
+                            .putExtra(Intent.EXTRA_TEXT, a.optString("text")), "Share");
                     break;
                 default:
                     return "error: unknown action " + action;
@@ -230,11 +230,11 @@ final class Lara {
             }
             JSONObject chat = LaraCore.currentChat(d);
             JSONObject m = new JSONObject();
-            LaraCore.put(m, "r", "a"); LaraCore.put(m, "t", "⏰ تذكير: " + text); LaraCore.put(m, "ts", System.currentTimeMillis());
+            LaraCore.put(m, "r", "a"); LaraCore.put(m, "t", LaraCore.tr(d, "⏰ تذكير: ", "⏰ Reminder: ", "⏰ Rappel : ") + text); LaraCore.put(m, "ts", System.currentTimeMillis());
             LaraCore.arr(chat, "msgs").put(m);
             saveData(c, d);
         }
-        notify(c, CH_REM, "⏰ تذكير من ميدوزا", text, 6000 + (id.hashCode() & 0xfff));
+        notify(c, CH_REM, LaraCore.tr(data(c), "⏰ تذكير من ميدوزا", "⏰ Reminder from Medusa", "⏰ Rappel de Medusa"), text, 6000 + (id.hashCode() & 0xfff));
         scheduleReminders(c);
     }
 
@@ -270,16 +270,14 @@ final class Lara {
     static void channels(Context c) {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
-        if (nm.getNotificationChannel(CH_LARA) == null) {
-            NotificationChannel ch = new NotificationChannel(CH_LARA, "رسائل ميدوزا", NotificationManager.IMPORTANCE_DEFAULT);
-            ch.setDescription("رسالة الصبح والمساء");
-            nm.createNotificationChannel(ch);
-        }
-        if (nm.getNotificationChannel(CH_REM) == null) {
-            NotificationChannel ch = new NotificationChannel(CH_REM, "التذكيرات", NotificationManager.IMPORTANCE_HIGH);
-            ch.enableVibration(true);
-            nm.createNotificationChannel(ch);
-        }
+        // Re-creating an existing channel only updates its name and description (for the app language).
+        JSONObject d = data(c);
+        NotificationChannel ch = new NotificationChannel(CH_LARA, LaraCore.tr(d, "رسائل ميدوزا", "Medusa messages", "Messages de Medusa"), NotificationManager.IMPORTANCE_DEFAULT);
+        ch.setDescription(LaraCore.tr(d, "رسالة الصبح والمساء", "Morning and evening messages", "Messages du matin et du soir"));
+        nm.createNotificationChannel(ch);
+        NotificationChannel rem = new NotificationChannel(CH_REM, LaraCore.tr(d, "التذكيرات", "Reminders", "Rappels"), NotificationManager.IMPORTANCE_HIGH);
+        rem.enableVibration(true);
+        nm.createNotificationChannel(rem);
     }
 
     static void notify(Context c, String channel, String title, String text, int id) {
@@ -301,5 +299,5 @@ final class Lara {
         try { nm.notify(id, n); } catch (SecurityException ignored) { }
     }
 
-    static void notifyLara(Context c, String text) { notify(c, CH_LARA, "ميدوزا", text, 4242); }
+    static void notifyLara(Context c, String text) { notify(c, CH_LARA, LaraCore.tr(data(c), "ميدوزا", "Medusa", "Medusa"), text, 4242); }
 }

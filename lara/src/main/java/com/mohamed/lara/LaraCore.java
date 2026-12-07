@@ -99,7 +99,7 @@ public class LaraCore {
         String reply = run(new ArrayList<>(), prompt, OutputConfig.Effort.LOW);
         boolean skip = reply == null || reply.trim().toUpperCase(Locale.ROOT).startsWith("SKIP");
         if (manual) {
-            if (skip) reply = "ما عندك شيء مهم الحين 👍";
+            if (skip) reply = tr("ما عندك شيء مهم الحين 👍", "Nothing important for now 👍", "Rien d’important pour l’instant 👍");
         } else if (skip || reply.startsWith("⚠️")) {
             return null;
         }
@@ -136,7 +136,7 @@ public class LaraCore {
 
     private String run(List<MessageParam> msgs, String userText, OutputConfig.Effort effort) {
         String key = host.apiKey();
-        if (key == null || key.trim().isEmpty()) return "⚠️ حط مفتاح API في الإعدادات أول.";
+        if (key == null || key.trim().isEmpty()) return tr("⚠️ حط مفتاح API في الإعدادات أول.", "⚠️ Add your API key in Settings first.", "⚠️ Ajoutez d’abord votre clé API dans les réglages.");
         JSONObject st = settings(host.data());
         String model = MODELS.contains(st.optString("model")) ? st.optString("model") : DEFAULT_MODEL;
         AnthropicClient client = AnthropicOkHttpClient.builder().apiKey(key.trim()).build();
@@ -164,7 +164,7 @@ public class LaraCore {
 
                 Message res = client.messages().create(b.build());
                 StopReason sr = res.stopReason().orElse(StopReason.END_TURN);
-                if (StopReason.REFUSAL.equals(sr)) return "ما أقدر أساعد في هذا الطلب، جرّب تطلبه بطريقة ثانية.";
+                if (StopReason.REFUSAL.equals(sr)) return tr("ما أقدر أساعد في هذا الطلب، جرّب تطلبه بطريقة ثانية.", "I can’t help with that request. Try asking another way.", "Je ne peux pas aider avec cette demande. Essayez autrement.");
 
                 List<ContentBlockParam> results = new ArrayList<>();
                 for (ContentBlock block : res.content()) {
@@ -195,19 +195,19 @@ public class LaraCore {
                 break;
             }
             String text = out.toString().trim();
-            return text.isEmpty() ? "تم ✅" : text;
+            return text.isEmpty() ? tr("تم ✅", "Done ✅", "C’est fait ✅") : text;
         } catch (UnauthorizedException | PermissionDeniedException e) {
-            return "⚠️ مفتاح API غير صحيح أو موقوف. تأكد منه في الإعدادات.";
+            return tr("⚠️ مفتاح API غير صحيح أو موقوف. تأكد منه في الإعدادات.", "⚠️ The API key is invalid or disabled. Check it in Settings.", "⚠️ La clé API est invalide ou désactivée. Vérifiez-la dans les réglages.");
         } catch (NotFoundException e) {
-            return "⚠️ النموذج المختار مو متاح لحسابك. غيّره من الإعدادات.";
+            return tr("⚠️ النموذج المختار مو متاح لحسابك. غيّره من الإعدادات.", "⚠️ The chosen model isn’t available on your account. Change it in Settings.", "⚠️ Le modèle choisi n’est pas disponible pour votre compte. Changez-le dans les réglages.");
         } catch (RateLimitException e) {
-            return "⚠️ كثرت الطلبات، جرّب بعد دقيقة.";
+            return tr("⚠️ كثرت الطلبات، جرّب بعد دقيقة.", "⚠️ Too many requests. Try again in a minute.", "⚠️ Trop de requêtes. Réessayez dans une minute.");
         } catch (AnthropicServiceException e) {
-            return "⚠️ صار خطأ من الخدمة (" + e.statusCode() + ")، جرّب بعد شوي.";
+            return tr("⚠️ صار خطأ من الخدمة (", "⚠️ Service error (", "⚠️ Erreur du service (") + e.statusCode() + tr(")، جرّب بعد شوي.", "). Try again shortly.", "). Réessayez bientôt.");
         } catch (AnthropicIoException e) {
-            return "⚠️ ما فيه اتصال بالإنترنت.";
+            return tr("⚠️ ما فيه اتصال بالإنترنت.", "⚠️ No internet connection.", "⚠️ Pas de connexion Internet.");
         } catch (Exception e) {
-            return "⚠️ صار خطأ: " + e.getMessage();
+            return tr("⚠️ صار خطأ: ", "⚠️ Error: ", "⚠️ Erreur : ") + e.getMessage();
         } finally {
             try { client.close(); } catch (Exception ignored) { }
         }
@@ -226,6 +226,9 @@ public class LaraCore {
          .append("- \"ذكّرني\" = set_reminder بالوقت الصحيح بالنسبة للوقت الآن. \"لا تنسين\" أو معلومة دائمة عنه = remember.\n")
          .append("- للمعلومات اللي تتغير مع الوقت ابحثي ولا تعتمدين على ذاكرتك، واذكري المصدر باختصار.\n")
          .append("- استخدمي Markdown خفيف (نقاط، **عريض**) لما يفيد، بدون جداول طويلة.\n");
+        String lang = lang(d);
+        if ("en".equals(lang)) s.append("- The user chose English for the app: reply in natural English by default (not Arabic), unless they write to you in another language.\n");
+        else if ("fr".equals(lang)) s.append("- The user chose French for the app: reply in natural French by default (not Arabic), unless they write to you in another language.\n");
         String name = st.optString("name");
         if (!name.isEmpty()) s.append("اسم المستخدم: ").append(name).append("\n");
         String persona = st.optString("persona").trim();
@@ -356,6 +359,20 @@ public class LaraCore {
     }
 
     // ------------------------------------------------------------------ data helpers
+
+    /** The app language: ar (default), en or fr. */
+    static String lang(JSONObject d) {
+        String l = settings(d).optString("lang", "ar");
+        return "en".equals(l) || "fr".equals(l) ? l : "ar";
+    }
+
+    /** Picks the string for the app language. */
+    static String tr(JSONObject d, String ar, String en, String fr) {
+        String l = lang(d);
+        return "en".equals(l) ? en : "fr".equals(l) ? fr : ar;
+    }
+
+    private String tr(String ar, String en, String fr) { return tr(host.data(), ar, en, fr); }
 
     static JSONObject settings(JSONObject d) {
         JSONObject s = d.optJSONObject("settings");
