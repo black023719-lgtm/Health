@@ -77,7 +77,7 @@ public class MainActivity extends Activity {
         Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
                 .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
-                .putExtra(RecognizerIntent.EXTRA_PROMPT, "تكلّم مع لارا");
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "تكلّم مع ميدوزا");
         if (i.resolveActivity(getPackageManager()) == null) return false;
         runOnUiThread(() -> {
             try { startActivityForResult(i, REQ_SPEECH); } catch (Exception ignored) { }
@@ -145,7 +145,7 @@ public class MainActivity extends Activity {
         }
 
         @JavascriptInterface public void testNotification() {
-            Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من لارا. إذا وصلك فكل شيء تمام.");
+            Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من ميدوزا. إذا وصلك فكل شيء تمام.");
         }
     }
 }

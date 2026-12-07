@@ -105,13 +105,13 @@ final class Lara {
                     i = new Intent(AlarmClock.ACTION_SET_ALARM)
                             .putExtra(AlarmClock.EXTRA_HOUR, t.getHour())
                             .putExtra(AlarmClock.EXTRA_MINUTES, t.getMinute())
-                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "لارا"));
+                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "ميدوزا"));
                     break;
                 }
                 case "timer":
                     i = new Intent(AlarmClock.ACTION_SET_TIMER)
                             .putExtra(AlarmClock.EXTRA_LENGTH, a.optInt("seconds", 60))
-                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "لارا"))
+                            .putExtra(AlarmClock.EXTRA_MESSAGE, a.optString("label", "ميدوزا"))
                             .putExtra(AlarmClock.EXTRA_SKIP_UI, false);
                     break;
                 case "maps":
@@ -234,7 +234,7 @@ final class Lara {
             LaraCore.arr(chat, "msgs").put(m);
             saveData(c, d);
         }
-        notify(c, CH_REM, "⏰ تذكير من لارا", text, 6000 + (id.hashCode() & 0xfff));
+        notify(c, CH_REM, "⏰ تذكير من ميدوزا", text, 6000 + (id.hashCode() & 0xfff));
         scheduleReminders(c);
     }
 
@@ -271,7 +271,7 @@ final class Lara {
         NotificationManager nm = c.getSystemService(NotificationManager.class);
         if (nm == null) return;
         if (nm.getNotificationChannel(CH_LARA) == null) {
-            NotificationChannel ch = new NotificationChannel(CH_LARA, "رسائل لارا", NotificationManager.IMPORTANCE_DEFAULT);
+            NotificationChannel ch = new NotificationChannel(CH_LARA, "رسائل ميدوزا", NotificationManager.IMPORTANCE_DEFAULT);
             ch.setDescription("رسالة الصبح والمساء");
             nm.createNotificationChannel(ch);
         }
@@ -291,7 +291,7 @@ final class Lara {
         PendingIntent pi = PendingIntent.getActivity(c, 1, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new Notification.Builder(c, channel)
                 .setSmallIcon(R.drawable.ic_stat)
-                .setColor(0xFF0F766E)
+                .setColor(0xFF0891B2)
                 .setContentTitle(title)
                 .setContentText(text)
                 .setStyle(new Notification.BigTextStyle().bigText(text))
@@ -301,5 +301,5 @@ final class Lara {
         try { nm.notify(id, n); } catch (SecurityException ignored) { }
     }
 
-    static void notifyLara(Context c, String text) { notify(c, CH_LARA, "لارا", text, 4242); }
+    static void notifyLara(Context c, String text) { notify(c, CH_LARA, "ميدوزا", text, 4242); }
 }

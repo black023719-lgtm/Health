@@ -3,10 +3,10 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,interactive-widget=resizes-content">
-<title>لارا</title>
+<title>ميدوزا</title>
 <style>
-:root{--fs:16px;--bg:#000;--panel:#121212;--card:#1a1a1a;--card2:#242424;--ink:#f2f2f2;--mut:#9a9a9a;--line:#2c2c2c;--br:#2dd4bf;--br2:#14b8a6;--brink:#04201c;--soft:#10302c;--bad:#f87171;--pill:#dfe3ea;--pillink:#1b1d22;--ph:#6f6f6f;--scrim:rgba(0,0,0,.6);--code:#0d0d0d}
-html[data-theme=light]{--bg:#f6f7f7;--panel:#fff;--card:#fff;--card2:#eef1f0;--ink:#151a19;--mut:#66706e;--line:#e1e6e4;--br:#0f766e;--br2:#14b8a6;--brink:#fff;--soft:#e3f4f1;--bad:#b91c1c;--pill:#151a19;--pillink:#fff;--ph:#9aa3a1;--scrim:rgba(0,0,0,.35);--code:#f0f2f1}
+:root{--fs:16px;--bg:#000;--panel:#121212;--card:#1a1a1a;--card2:#242424;--ink:#f2f2f2;--mut:#9a9a9a;--line:#2c2c2c;--br:#22d3ee;--br2:#06b6d4;--brink:#03202a;--soft:#0b2e3a;--bad:#f87171;--pill:#dfe3ea;--pillink:#1b1d22;--ph:#6f6f6f;--scrim:rgba(0,0,0,.6);--code:#0d0d0d}
+html[data-theme=light]{--bg:#f5f8fa;--panel:#fff;--card:#fff;--card2:#edf2f6;--ink:#0f1b24;--mut:#62717c;--line:#dfe6ec;--br:#0e7490;--br2:#06b6d4;--brink:#fff;--soft:#e0f5fa;--bad:#b91c1c;--pill:#151a19;--pillink:#fff;--ph:#9aa3a1;--scrim:rgba(0,0,0,.35);--code:#f0f2f1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html{font-size:var(--fs)}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;line-height:1.55}
@@ -26,7 +26,7 @@ button{cursor:pointer}
 /* chat */
 .msgs{display:flex;flex-direction:column;gap:.7rem;padding-top:.3rem}
 .bub{max-width:86%;padding:.6rem .85rem;border-radius:1.1rem;word-wrap:break-word;overflow-wrap:anywhere;font-size:1rem}
-.bub.u{align-self:flex-start;background:var(--br2);color:#04201c;border-bottom-right-radius:.35rem;white-space:pre-wrap}
+.bub.u{align-self:flex-start;background:var(--br2);color:#03202a;border-bottom-right-radius:.35rem;white-space:pre-wrap}
 .lr{align-self:flex-end;display:flex;gap:.5rem;align-items:flex-start;max-width:94%;flex-direction:row-reverse}
 .lr .av{width:1.7rem;height:1.7rem;flex:none;margin-top:.2rem}
 .lr .col{min-width:0;display:flex;flex-direction:column;align-items:flex-end}
@@ -129,7 +129,7 @@ label.l input,label.l select,label.l textarea{margin-top:.25rem}
 <div class="app">
   <div class="top">
     <button class="ib" id="bMenu" aria-label="القائمة"></button>
-    <h1 id="title">لارا</h1>
+    <h1 id="title">ميدوزا</h1>
     <button class="ib" id="bNew" aria-label="محادثة جديدة"></button>
     <button class="ib" id="bMore" aria-label="المزيد"></button>
   </div>
@@ -143,7 +143,7 @@ label.l input,label.l select,label.l textarea{margin-top:.25rem}
       <button class="chip" data-q="q:وش أهم الأخبار اليوم؟ باختصار">📰 أخبار اليوم</button>
       <button class="chip" data-fill="لخّص لي هذا: ">📝 لخّص…</button>
     </div>
-    <textarea id="inp" rows="1" placeholder="اطلب من لارا أي شيء…"></textarea>
+    <textarea id="inp" rows="1" placeholder="اطلب من ميدوزا أي شيء…"></textarea>
     <div class="crow">
       <button class="cb" id="bPlus" aria-label="أوامر سريعة"></button>
       <button class="cb f" id="bChips" aria-label="اقتراحات"></button>
@@ -193,14 +193,28 @@ var SVG={
  mem:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5a3 3 0 0 0-5.8 1A3 3 0 0 0 4 11a3 3 0 0 0 1.5 5A3 3 0 0 0 12 18zM12 5a3 3 0 0 1 5.8 1A3 3 0 0 1 20 11a3 3 0 0 1-1.5 5A3 3 0 0 1 12 18zM12 5v13"/></svg>',
  set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/></svg>'
 };
-function mascot(sz,cls){return '<svg'+(cls?' class="'+cls+'"':'')+' width="'+sz+'" height="'+sz+'" viewBox="0 0 120 120" aria-hidden="true">'+
- '<path d="M18 96 C 18 50, 50 18, 100 16 C 102 66, 72 100, 24 100 Z" fill="#2dd4bf"/>'+
- '<path d="M18 96 C 18 50, 50 18, 100 16 C 96 30, 86 40, 70 46 C 50 54, 34 70, 26 98 Z" fill="#5eead4" opacity=".55"/>'+
- '<path d="M24 100 C 46 74, 66 54, 92 26" stroke="#0f766e" stroke-width="4" fill="none" stroke-linecap="round" opacity=".6"/>'+
- '<circle cx="52" cy="62" r="5" fill="#04201c"/><circle cx="72" cy="54" r="5" fill="#04201c"/>'+
- '<path d="M56 76 q 10 6 20 -4" stroke="#04201c" stroke-width="4" fill="none" stroke-linecap="round"/>'+
- '<path d="M100 74 l3 8 8 3 -8 3 -3 8 -3 -8 -8 -3 8 -3z" fill="#fde68a"/></svg>';}
-var PAGES={tasks:['المهام',SVG.tasks],rems:['التذكيرات',SVG.rem],mem:['ذاكرة لارا',SVG.mem],set:['الإعدادات',SVG.set]};
+/* Medusa's mark: a glowing jellyfish on a deep-sea disc (same artwork as the app icon). */
+var mk=0;
+function mascot(sz,cls){var k='m'+(mk++);return '<svg'+(cls?' class="'+cls+'"':'')+' width="'+sz+'" height="'+sz+'" viewBox="0 0 108 108" aria-hidden="true"><defs>'+
+ '<clipPath id="'+k+'c"><circle cx="54" cy="54" r="54"/></clipPath>'+
+ '<linearGradient id="'+k+'g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0B2A4A"/><stop offset="1" stop-color="#04111F"/></linearGradient>'+
+ '<radialGradient id="'+k+'w" cx="54" cy="50" r="36" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#22D3EE" stop-opacity=".35"/><stop offset="1" stop-color="#22D3EE" stop-opacity="0"/></radialGradient>'+
+ '<linearGradient id="'+k+'b" x1="54" y1="27" x2="54" y2="60" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#F0FDFF"/><stop offset=".55" stop-color="#7DE3F4"/><stop offset="1" stop-color="#22B8D6"/></linearGradient>'+
+ '<linearGradient id="'+k+'t" x1="54" y1="56" x2="54" y2="88" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#67E8F9"/><stop offset="1" stop-color="#67E8F9" stop-opacity="0"/></linearGradient>'+
+ '<linearGradient id="'+k+'a" x1="54" y1="56" x2="54" y2="84" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#C4B5FD"/><stop offset="1" stop-color="#C4B5FD" stop-opacity="0"/></linearGradient>'+
+ '</defs><g clip-path="url(#'+k+'c)"><rect width="108" height="108" fill="url(#'+k+'g)"/><circle cx="54" cy="50" r="36" fill="url(#'+k+'w)"/>'+
+ '<g transform="translate(54 54) scale(1.12) translate(-54 -57)"><g fill="none" stroke-linecap="round">'+
+ '<path d="M38.5,57 C36,64 41,69 38,75 C35.5,80 39,84 37.5,87" stroke="url(#'+k+'t)" stroke-width="2"/>'+
+ '<path d="M45.5,58 C43.5,65 48,70 45.5,77 C43.5,82 46.5,85 45.5,89" stroke="url(#'+k+'t)" stroke-width="2"/>'+
+ '<path d="M62.5,58 C64.5,65 60,70 62.5,77 C64.5,82 61.5,85 62.5,89" stroke="url(#'+k+'t)" stroke-width="2"/>'+
+ '<path d="M69.5,57 C72,64 67,69 70,75 C72.5,80 69,84 70.5,87" stroke="url(#'+k+'t)" stroke-width="2"/>'+
+ '<path d="M51,58 C48,65 54,70 50.5,77 C48,82 51,85 50,88" stroke="url(#'+k+'a)" stroke-width="3.6"/>'+
+ '<path d="M57,58 C60,65 54,70 57.5,77 C60,82 57,85 58,88" stroke="url(#'+k+'a)" stroke-width="3.6"/></g>'+
+ '<path d="M34,56 C34,38 43,27 54,27 C65,27 74,38 74,56 Q70,60.5 66,56 Q62,60.5 58,56 Q54,60.5 50,56 Q46,60.5 42,56 Q38,60.5 34,56 Z" fill="url(#'+k+'b)"/>'+
+ '<path d="M40,52 C40,40 46,32.5 54,32.5 C62,32.5 68,40 68,52" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="1.4" stroke-linecap="round"/>'+
+ '<path d="M41.5,42 C43,36 47.5,32 52,31" fill="none" stroke="#fff" stroke-opacity=".9" stroke-width="2.4" stroke-linecap="round"/></g>'+
+ '<circle cx="79" cy="33" r="1.6" fill="#A5F3FC" fill-opacity=".8"/><circle cx="83" cy="41" r="1" fill="#A5F3FC" fill-opacity=".6"/><circle cx="27" cy="40" r="1.2" fill="#A5F3FC" fill-opacity=".6"/></g></svg>';}
+var PAGES={tasks:['المهام',SVG.tasks],rems:['التذكيرات',SVG.rem],mem:['ذاكرة ميدوزا',SVG.mem],set:['الإعدادات',SVG.set]};
 var MODELS=[['claude-opus-5-5','Opus 5.5','الأذكى'],['claude-sonnet-5-5','Sonnet 5.5','أسرع وأرخص'],['claude-haiku-5-5','Haiku 5.5','الأسرع والأرخص']];
 var FONTS={s:14,m:16,l:18,xl:20};
 
@@ -217,7 +231,7 @@ function S(d){return (d||D()).settings||{};}
 function toast(m){var o=document.querySelector('.toast');if(o)o.remove();var t=document.createElement('div');t.className='toast';t.textContent=m;document.body.appendChild(t);setTimeout(function(){t.remove();},2200);}
 function greet(){var h=new Date().getHours();return h<12?'صباح الخير':h<18?'مساء النور':'مساء الخير';}
 function curChat(d){var cs=d.chats||[];for(var i=0;i<cs.length;i++)if(cs[i].id===d.current)return cs[i];return null;}
-function guard(){if(busy){toast('لحظة، لارا تشتغل على طلبك…');return false;}return true;}
+function guard(){if(busy){toast('لحظة، ميدوزا تشتغل على طلبك…');return false;}return true;}
 function fmtAt(s){var d=new Date(s);if(isNaN(d))return s;return d.toLocaleString('ar-SA-u-nu-latn-ca-gregory',{weekday:'short',day:'numeric',month:'short',hour:'numeric',minute:'2-digit'});}
 
 /* Light markdown for Lara's replies. Escape first, then add the few tags we allow. */
@@ -242,7 +256,7 @@ function md(src){
 
 /* ---------------- views ---------------- */
 function vSetup(){
-  return '<div class="empty">'+mascot(140)+'<h2>هلا! أنا لارا</h2>'+
+  return '<div class="empty">'+mascot(140)+'<h2>هلا! أنا ميدوزا</h2>'+
   '<p>وكيلتك الشخصية: أبحث لك في الإنترنت، أذكّرك، أرتّب مهامك، أضبط منبهك، أفتح لك التطبيقات، وأسوي اللي تطلبه.</p>'+
   '<form id="fSetup" style="width:100%;max-width:22rem;text-align:right">'+
   '<label class="l">وش أناديك؟<input id="sName" value="'+esc(S().name||'')+'" placeholder="اسمك"></label>'+
@@ -264,13 +278,13 @@ function vChat(){
     else o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a">'+md(m.t)+'</div><div class="acts"><button data-copy="'+i+'">نسخ</button></div></div></div>';
   });
   if(pending)o+='<div class="bub u">'+esc(pending)+'</div>';
-  if(busy)o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a dots" aria-label="لارا تشتغل"><span></span><span></span><span></span></div></div></div>';
+  if(busy)o+='<div class="lr">'+mascot(28,'av')+'<div class="col"><div class="bub a dots" aria-label="ميدوزا تشتغل"><span></span><span></span><span></span></div></div></div>';
   return o+'</div>';
 }
 
 function vTasks(){
   var d=D(),ts=d.tasks||[],o='<section class="card"><p class="t">مهامي</p>';
-  if(!ts.length)o+='<p class="s">ما فيه مهام. أضف هنا أو قول للارا «أضف مهمة…».</p>';
+  if(!ts.length)o+='<p class="s">ما فيه مهام. أضف هنا أو قول لميدوزا «أضف مهمة…».</p>';
   ts.slice().sort(function(a,b){return (a.done?1:0)-(b.done?1:0)||(a.due||'9').localeCompare(b.due||'9');}).forEach(function(x){
     var late=!x.done&&x.due&&x.due<today();
     o+='<div class="r'+(x.done?' done':'')+'"><button class="chk'+(x.done?' on':'')+'" data-task="'+esc(x.id)+'" aria-label="تم">'+(x.done?'✓':'')+'</button><span class="grow">'+esc(x.title)+'</span>'+
@@ -284,7 +298,7 @@ function vTasks(){
 
 function vRems(){
   var d=D(),rs=(d.reminders||[]).slice().sort(function(a,b){return (a.at||'').localeCompare(b.at||'');}),o='<section class="card"><p class="t">التذكيرات الجاية</p>';
-  if(!rs.length)o+='<p class="s">ما فيه تذكيرات. قول للارا «ذكّرني…» أو أضف هنا.</p>';
+  if(!rs.length)o+='<p class="s">ما فيه تذكيرات. قول لميدوزا «ذكّرني…» أو أضف هنا.</p>';
   var RP={daily:'يومي',weekly:'أسبوعي'};
   rs.forEach(function(r){o+='<div class="r"><span class="grow">'+esc(r.text)+'<br><span class="s">'+esc(fmtAt(r.at))+'</span></span>'+(RP[r.repeat]?'<span class="tag">'+RP[r.repeat]+'</span>':'')+'<button class="x" data-delrem="'+esc(r.id)+'" aria-label="حذف">×</button></div>';});
   var t=new Date(Date.now()+36e5);
@@ -296,7 +310,7 @@ function vRems(){
 }
 
 function vMem(){
-  var d=D(),m=d.memory||[],o='<section class="card"><p class="t">وش تعرف لارا عنك</p><p class="s" style="margin-bottom:.4rem">لارا تستخدم هذي المعلومات في كل محادثة. تقدر تضيف أو تحذف.</p>';
+  var d=D(),m=d.memory||[],o='<section class="card"><p class="t">وش تعرف ميدوزا عنك</p><p class="s" style="margin-bottom:.4rem">ميدوزا تستخدم هذي المعلومات في كل محادثة. تقدر تضيف أو تحذف.</p>';
   if(!m.length)o+='<p class="s">لسا ما حفظت شيء. قول لها «تذكّري إني…».</p>';
   m.forEach(function(x,i){o+='<div class="r"><span class="grow">'+esc(x)+'</span><button class="x" data-mem="'+i+'" aria-label="حذف">×</button></div>';});
   return o+'<form id="fMem" class="add"><input id="mT" placeholder="معلومة عنك" required><button class="btn">احفظ</button></form></section>';
@@ -308,7 +322,7 @@ function vSet(){
   var d=D(),s=S(d),o='';
   var model=s.model||'claude-opus-5-5',eff=s.effort||'medium',font=s.font||'m',theme=s.theme||'dark';
   o+='<section class="card"><p class="t">عنك</p><label class="l">اسمك<input id="sN" value="'+esc(s.name||'')+'"></label></section>';
-  o+='<section class="card"><p class="t">شخصية لارا</p><label class="l">تعليمات دائمة للارا (أسلوبها، وش تركّز عليه، وش تتجنب)'+
+  o+='<section class="card"><p class="t">شخصية ميدوزا</p><label class="l">تعليمات دائمة لميدوزا (أسلوبها، وش تركّز عليه، وش تتجنب)'+
     '<textarea class="f" id="sP" placeholder="مثلاً: ردودك قصيرة ومباشرة. ناديني أبو فهد. أنا مهندس وأهتم بالتقنية.">'+esc(s.persona||'')+'</textarea></label></section>';
   o+='<section class="card"><p class="t">العقل</p><label class="l">النموذج<select id="sM">'+MODELS.map(function(m){return '<option value="'+m[0]+'"'+(m[0]===model?' selected':'')+'>'+m[1]+' — '+m[2]+'</option>';}).join('')+'</select></label>'+
     '<p class="s" style="margin:.2rem 0 .35rem">مستوى التفكير</p>'+seg('effort',[['low','سريع'],['medium','متوازن'],['high','عميق']],eff)+
@@ -316,7 +330,7 @@ function vSet(){
   o+='<section class="card"><p class="t">القدرات</p>'+
     sw('sWeb','البحث في الإنترنت','أخبار، أسعار، طقس، وقراءة الروابط',s.web!==false)+
     sw('sCode','تشغيل الكود','حسابات، تحليل أرقام، تحويلات',s.code!==false)+'</section>';
-  o+='<section class="card"><p class="t">رسائل لارا التلقائية</p>'+
+  o+='<section class="card"><p class="t">رسائل ميدوزا التلقائية</p>'+
     sw('sMo','رسالة الصبح','خطة يومك ومهامك',s.morningOn!==false)+'<input type="time" id="sMt" value="'+esc(s.morning||'08:00')+'">'+
     sw('sEv','رسالة المساء','وش خلّصت ووش باقي لبكرة',!!s.eveningOn)+'<input type="time" id="sEt" value="'+esc(s.evening||'21:00')+'">'+
     '<div style="margin-top:.7rem"><button type="button" class="ghost" data-act="test">جرّب إشعار</button></div></section>';
@@ -327,14 +341,14 @@ function vSet(){
   o+='<section class="card"><p class="t">الحساب والبيانات</p><div class="row" style="flex-wrap:wrap">'+
     '<button class="ghost" data-act="key">غيّر مفتاح API</button><button class="ghost" data-act="clearchats">احذف كل المحادثات</button>'+
     '<button class="ghost bad" data-act="wipe">امسح كل شيء</button></div>'+
-    '<p class="s" style="margin-top:.7rem">بياناتك ومفتاحك محفوظة في جوالك بس، وتنرسل المحادثة لـ Claude عشان ترد لارا.</p></section>';
-  o+='<p class="s" style="text-align:center;margin:1rem 0">لارا 2.0</p>';
+    '<p class="s" style="margin-top:.7rem">بياناتك ومفتاحك محفوظة في جوالك بس، وتنرسل المحادثة لـ Claude عشان ترد ميدوزا.</p></section>';
+  o+='<p class="s" style="text-align:center;margin:1rem 0">ميدوزا 2.1</p>';
   return o;
 }
 
 function vDrawer(){
   var d=D(),cs=(d.chats||[]).filter(function(c){return (c.msgs||[]).length;}).sort(function(a,b){return (b.ts||0)-(a.ts||0);});
-  var o='<div class="dh">'+mascot(36)+'<b>لارا</b></div><button class="newc" data-act="new">'+SVG.edit+'<span>محادثة جديدة</span></button>';
+  var o='<div class="dh">'+mascot(36)+'<b>ميدوزا</b></div><button class="newc" data-act="new">'+SVG.edit+'<span>محادثة جديدة</span></button>';
   o+='<div class="dl">المحادثات</div><div class="chats">';
   if(!cs.length)o+='<p class="s" style="padding:.3rem .8rem">ما فيه محادثات بعد.</p>';
   cs.forEach(function(c){o+='<div class="ci'+(c.id===d.current&&page==='chat'?' on':'')+'"><button class="o" data-chat="'+esc(c.id)+'">'+esc(c.title||'محادثة')+'</button><button class="x" data-delchat="'+esc(c.id)+'" aria-label="حذف">×</button></div>';});
@@ -350,7 +364,7 @@ function applyLook(s){
   if(th==='auto')th=window.matchMedia&&matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
   document.documentElement.setAttribute('data-theme',th);
   document.documentElement.style.setProperty('--fs',(FONTS[s.font||'m']||16)+'px');
-  call('setBars',th==='light'?'#f6f7f7':'#000000');
+  call('setBars',th==='light'?'#f5f8fa':'#000000');
 }
 
 function render(){
@@ -361,12 +375,12 @@ function render(){
   $('bMenu').style.visibility=ready?'visible':'hidden';
   $('bNew').style.visibility=$('bMore').style.visibility=(ready&&chat)?'visible':'hidden';
   var c=curChat(d);
-  $('title').textContent=!ready?'':chat?((c&&c.title)||'لارا'):PAGES[page][0];
+  $('title').textContent=!ready?'':chat?((c&&c.title)||'ميدوزا'):PAGES[page][0];
   $('comp').classList.toggle('hide',!ready||!chat);
   $('chips').classList.toggle('hide',!chipsOn);
   $('bChips').innerHTML=chipsOn?SVG.down:SVG.up;
   $('bSend').disabled=busy;
-  if(!A){$('body').innerHTML='<div class="empty">'+mascot(140)+'<h2>لارا</h2><p>افتح التطبيق على جوالك.</p></div>';return;}
+  if(!A){$('body').innerHTML='<div class="empty">'+mascot(140)+'<h2>ميدوزا</h2><p>افتح التطبيق على جوالك.</p></div>';return;}
   $('body').innerHTML=!ready?vSetup():({chat:vChat,tasks:vTasks,rems:vRems,mem:vMem,set:vSet})[page]();
   $('drawer').innerHTML=vDrawer();
   if(ready&&chat)scrollChat();
@@ -460,7 +474,7 @@ document.addEventListener('submit',function(e){
   if(f.id==='fSetup'){
     var key=$('sKey').value.trim();if(key.indexOf('sk-ant-')!==0){toast('المفتاح لازم يبدأ بـ sk-ant-');return;}
     var d0=D();d0.settings=d0.settings||{};d0.settings.name=$('sName').value.trim();saveD(d0);
-    call('setKey',key);page='chat';render();toast('تم! لارا جاهزة 🌿');return;
+    call('setKey',key);page='chat';render();toast('تم! ميدوزا جاهزة 🌿');return;
   }
   if(!guard())return;
   var d=D(),id=Date.now().toString(36);
