@@ -8,6 +8,8 @@ import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.speech.RecognizerIntent;
+import java.util.ArrayList;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -67,6 +69,29 @@ public class MainActivity extends Activity {
         });
     }
 
+    private static final int REQ_SPEECH = 9;
+
+    /** Opens the phone's speech recognizer (Arabic); false if the phone has none. */
+    boolean listen() {
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
+                .putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ar-SA")
+                .putExtra(RecognizerIntent.EXTRA_PROMPT, "تكلّم مع لارا");
+        if (i.resolveActivity(getPackageManager()) == null) return false;
+        runOnUiThread(() -> {
+            try { startActivityForResult(i, REQ_SPEECH); } catch (Exception ignored) { }
+        });
+        return true;
+    }
+
+    @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req != REQ_SPEECH || res != RESULT_OK || data == null) return;
+        ArrayList<String> r = data.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS);
+        if (r != null && !r.isEmpty()) js("window.onSpeech&&window.onSpeech(" + JSONObject.quote(r.get(0)) + ")");
+    }
+
     void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
 
     void reply(String text) { js("window.onReply&&window.onReply(" + JSONObject.quote(text == null ? "" : text) + ")"); }
@@ -104,6 +129,8 @@ public class MainActivity extends Activity {
 
         /** True once if the app was opened from a notification. */
         @JavascriptInterface public boolean openedFromNotification() { boolean o = openChat; openChat = false; return o; }
+
+        @JavascriptInterface public boolean listen() { return MainActivity.this.listen(); }
 
         @JavascriptInterface public void testNotification() {
             Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من لارا. إذا وصلك فكل شيء تمام.");
