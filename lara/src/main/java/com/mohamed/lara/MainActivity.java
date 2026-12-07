@@ -36,6 +36,7 @@ public class MainActivity extends Activity {
         WebSettings s = web.getSettings();
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
+        s.setTextZoom(100); // the app has its own text size setting; don't let the system scale double it
         web.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
@@ -107,16 +108,22 @@ public class MainActivity extends Activity {
         @JavascriptInterface public String data() { return Lara.data(ctx).toString(); }
 
         @JavascriptInterface public void saveData(String json) {
-            try { Lara.saveData(ctx, new JSONObject(json)); Lara.scheduleBriefs(ctx); } catch (Exception ignored) { }
+            try { Lara.saveData(ctx, new JSONObject(json)); Lara.scheduleAll(ctx); } catch (Exception ignored) { }
         }
 
-        @JavascriptInterface public String state() { return Lara.state(ctx).toString(); }
-
-        @JavascriptInterface public void saveState(String json) {
-            try { Lara.saveState(ctx, new JSONObject(json)); Lara.scheduleMeds(ctx); } catch (Exception ignored) { }
+        /** Status and navigation bar colours to match the app theme, e.g. "#000000". */
+        @JavascriptInterface public void setBars(String color) {
+            runOnUiThread(() -> {
+                try {
+                    int col = android.graphics.Color.parseColor(color);
+                    getWindow().setStatusBarColor(col);
+                    getWindow().setNavigationBarColor(col);
+                    boolean light = android.graphics.Color.luminance(col) > 0.5f;
+                    int f = light ? (android.view.View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR | android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR) : 0;
+                    getWindow().getDecorView().setSystemUiVisibility(f);
+                } catch (Exception ignored) { }
+            });
         }
-
-        @JavascriptInterface public void setTaken(String id, boolean taken) { Lara.setTaken(ctx, id, taken); }
 
         @JavascriptInterface public void ask(String text) {
             new Thread(() -> reply(Lara.core(ctx).chat(text))).start();
@@ -131,6 +138,11 @@ public class MainActivity extends Activity {
         @JavascriptInterface public boolean openedFromNotification() { boolean o = openChat; openChat = false; return o; }
 
         @JavascriptInterface public boolean listen() { return MainActivity.this.listen(); }
+
+        @JavascriptInterface public void copy(String text) {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) ctx.getSystemService(Context.CLIPBOARD_SERVICE);
+            if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Lara", text));
+        }
 
         @JavascriptInterface public void testNotification() {
             Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من لارا. إذا وصلك فكل شيء تمام.");
