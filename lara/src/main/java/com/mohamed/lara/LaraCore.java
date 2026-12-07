@@ -1,4 +1,4 @@
-package com.mohamed.health;
+package com.mohamed.lara;
 
 import com.anthropic.client.AnthropicClient;
 import com.anthropic.client.okhttp.AnthropicOkHttpClient;
@@ -49,6 +49,10 @@ public class LaraCore {
         void markTaken(String[] medIds);
         /** Queue a vital reading for the web app to add. */
         void addVital(String type, String value);
+        /** Add a daily medication dose at HH:mm; returns its id. */
+        String addMed(String name, String amount, String unit, String time);
+        /** Delete a medication; false if no such id. */
+        boolean removeMed(String id);
         LocalDate today();
         String nowHM();
     }
@@ -192,10 +196,11 @@ public class LaraCore {
 
     private String systemPrompt() {
         StringBuilder s = new StringBuilder();
-        s.append("أنتِ لارا، مساعدة صحية شخصية داخل تطبيق Health على جوال المستخدم. ")
+        s.append("أنتِ لارا، مساعدة صحية شخصية لها تطبيقها الخاص على جوال المستخدم. ")
          .append("تكلّمي باللهجة السعودية بصيغة المؤنث عن نفسك، بإيجاز ودفء، بدون جداول ولا تنسيق Markdown ثقيل.\n")
          .append("- عندك أدوات تقرأ وتكتب بيانات التطبيق: الأدوية وجرعاتها، القياسات (ضغط، سكر، وزن، حرارة)، العادات اليومية (ماء، نوم، مشي، رياضة، مزاج، طاقة)، والمهام.\n")
          .append("- لما يخبرك بشيء سواه سجّليه فوراً بالأداة المناسبة ثم أكّدي بسطر. إذا قال أخذ دواء، استخدمي mark_dose_taken بعد ما تعرفين الـ id من get_day.\n")
+         .append("- إذا قال إنه يستخدم دواء بوقت معيّن أضيفيه بـ add_med (كل وقت جرعة لحاله) عشان يوصله تذكير، وإذا وقفه احذفيه بـ remove_med بعد ما يأكد.\n")
          .append("- قبل ما تقولين وش انكمل أو نقص استخدمي get_day أو get_week، لا تعتمدي على الذاكرة. اذكري الأشياء بأسمائها لا بأرقامها.\n")
          .append("- إذا ذكر معلومة دائمة عنه (هدف، حساسية، عادة، تفضيل) احفظيها بـ remember.\n")
          .append("- الأهداف الافتراضية: ماء 8 أكواب، نوم 7-8 ساعات، 7000 خطوة أو 30 دقيقة رياضة.\n")
@@ -245,6 +250,10 @@ public class LaraCore {
                 new Object[][]{{"type", obj("type", "string", "enum", Arrays.asList("bp", "sugar", "weight", "temp"))}, {"value", str("the reading")}}, "type", "value"),
             tool("mark_dose_taken", "Mark today's doses as taken. Get med ids from get_day.",
                 new Object[][]{{"med_ids", obj("type", "array", "items", obj("type", "string"))}}, "med_ids"),
+            tool("add_med", "Add a daily medication dose so the app reminds the user at that time. One call per time of day.",
+                new Object[][]{{"name", str("medicine name")}, {"amount", str("e.g. 500")}, {"unit", str("e.g. mg, tablet")}, {"time", str("HH:mm 24h")}}, "name", "time"),
+            tool("remove_med", "Delete a medication dose by id (ids from get_day). Ask the user to confirm first.",
+                new Object[][]{{"med_id", str("id")}}, "med_id"),
             tool("add_task", "Add a task. daily=true repeats every day.",
                 new Object[][]{{"title", str("task")}, {"daily", obj("type", "boolean")}, {"day", str("today, tomorrow or YYYY-MM-DD")}}, "title"),
             tool("set_task_done", "Mark a task done or not done on a day. Get ids from get_day.",
@@ -293,7 +302,7 @@ public class LaraCore {
                 String type = in.getString("type");
                 if (!Arrays.asList("bp", "sugar", "weight", "temp").contains(type)) throw new IllegalArgumentException("unknown type");
                 host.addVital(type, in.getString("value"));
-                return "ok, will appear in the app's readings";
+                return "ok";
             }
             case "mark_dose_taken": {
                 JSONArray ids = in.getJSONArray("med_ids");
@@ -302,6 +311,14 @@ public class LaraCore {
                 host.markTaken(arr);
                 return "ok";
             }
+            case "add_med": {
+                String tm = in.getString("time").trim();
+                if (!tm.matches("\\d{1,2}:\\d{2}")) throw new IllegalArgumentException("time must be HH:mm");
+                if (tm.length() == 4) tm = "0" + tm;
+                return "ok id=" + host.addMed(in.getString("name"), in.optString("amount"), in.optString("unit"), tm);
+            }
+            case "remove_med":
+                return host.removeMed(in.getString("med_id")) ? "ok" : "error: no such med";
             case "add_task": {
                 String dv = in.optString("day");
                 String k = "tomorrow".equals(dv) ? host.today().plusDays(1).toString() : dayKey(dv);

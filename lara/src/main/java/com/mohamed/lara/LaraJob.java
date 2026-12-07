@@ -1,4 +1,4 @@
-package com.mohamed.health;
+package com.mohamed.lara;
 
 import android.app.job.JobParameters;
 import android.app.job.JobService;
@@ -11,7 +11,7 @@ public class LaraJob extends JobService {
         new Thread(() -> {
             try {
                 String msg = Lara.core(this).brief(kind, false);
-                if (msg != null) Lara.notify(this, msg);
+                if (msg != null) Lara.notifyLara(this, msg);
             } catch (Exception ignored) { }
             jobFinished(p, false);
         }).start();

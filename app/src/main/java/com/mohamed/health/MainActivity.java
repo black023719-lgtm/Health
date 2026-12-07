@@ -27,7 +27,6 @@ public class MainActivity extends Activity {
     private static final int REQ_PHOTO = 7;
     private static final int REQ_SAVE = 8;
     private String pendingSave = null;
-    private boolean laraOpen = false;
 
     void shareReport(String name) {
         try {
@@ -71,8 +70,6 @@ public class MainActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         Reminders.ensureChannel(this);
-        laraOpen = getIntent() != null && getIntent().getBooleanExtra("lara", false);
-        Lara.scheduleAll(this);
         if (Build.VERSION.SDK_INT >= 33
                 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
@@ -97,17 +94,6 @@ public class MainActivity extends Activity {
         setContentView(web);
         if (savedInstanceState != null) web.restoreState(savedInstanceState);
         else web.loadUrl("file:///android_asset/index.html");
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        if (intent != null && intent.getBooleanExtra("lara", false) && web != null)
-            web.evaluateJavascript("window.openLara && window.openLara()", null);
-    }
-
-    void laraReply(String text) {
-        runOnUiThread(() -> web.evaluateJavascript("window.onLaraReply && window.onLaraReply(" + org.json.JSONObject.quote(text) + ")", null));
     }
 
     @Override
@@ -290,45 +276,6 @@ public class MainActivity extends Activity {
 
         @JavascriptInterface
         public String pullEvents() { return Reminders.pullEvents(ctx); }
-
-        /* ---------------- Lara ---------------- */
-
-        @JavascriptInterface
-        public void laraSync(String stateJson) { Lara.syncState(ctx, stateJson); }
-
-        @JavascriptInterface
-        public String laraData() { return Lara.data(ctx).toString(); }
-
-        @JavascriptInterface
-        public void laraSave(String json) {
-            try { Lara.saveData(ctx, new org.json.JSONObject(json)); Lara.scheduleAll(ctx); } catch (Exception ignored) { }
-        }
-
-        @JavascriptInterface
-        public boolean laraHasKey() { return !Lara.apiKey(ctx).isEmpty(); }
-
-        @JavascriptInterface
-        public void laraSetKey(String key) { Lara.setApiKey(ctx, key); Lara.scheduleAll(ctx); }
-
-        @JavascriptInterface
-        public void laraAsk(String text) {
-            new Thread(() -> act.laraReply(Lara.core(ctx).chat(text))).start();
-        }
-
-        /** Runs a check-in now (morning, evening or check) and shows it in the chat. */
-        @JavascriptInterface
-        public void laraBrief(String kind) {
-            new Thread(() -> {
-                act.laraReply(Lara.core(ctx).brief(kind, true));
-            }).start();
-        }
-
-        @JavascriptInterface
-        public String laraPull() { return Lara.pullEvents(ctx); }
-
-        /** True once if the app was opened from a Lara notification. */
-        @JavascriptInterface
-        public boolean laraOpened() { boolean o = act.laraOpen; act.laraOpen = false; return o; }
 
         @JavascriptInterface
         public void copy(String text) {

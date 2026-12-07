@@ -1,0 +1,112 @@
+package com.mohamed.lara;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.Context;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.WebResourceRequest;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
+
+import org.json.JSONObject;
+
+public class MainActivity extends Activity {
+    private WebView web;
+    private boolean openChat = false;
+
+    @Override
+    protected void onCreate(Bundle saved) {
+        super.onCreate(saved);
+        Lara.channels(this);
+        Lara.scheduleAll(this);
+        openChat = getIntent() != null && getIntent().getBooleanExtra("chat", false);
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, 1);
+        }
+        web = new WebView(this);
+        WebSettings s = web.getSettings();
+        s.setJavaScriptEnabled(true);
+        s.setDomStorageEnabled(true);
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) {
+                Uri u = r.getUrl();
+                if ("file".equals(u.getScheme())) return false;
+                try { startActivity(new Intent(Intent.ACTION_VIEW, u)); } catch (Exception ignored) { }
+                return true;
+            }
+        });
+        web.addJavascriptInterface(new Bridge(this), "Android");
+        setContentView(web);
+        web.loadUrl("file:///android_asset/index.html");
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        if (i != null && i.getBooleanExtra("chat", false)) js("window.openChat&&window.openChat()");
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        js("window.refresh&&window.refresh()");
+    }
+
+    @Override
+    public void onBackPressed() {
+        web.evaluateJavascript("(window.appBack?window.appBack():'exit')", v -> {
+            if (v == null || v.contains("exit")) MainActivity.super.onBackPressed();
+        });
+    }
+
+    void js(String code) { runOnUiThread(() -> { if (web != null) web.evaluateJavascript(code, null); }); }
+
+    void reply(String text) { js("window.onReply&&window.onReply(" + JSONObject.quote(text == null ? "" : text) + ")"); }
+
+    class Bridge {
+        private final Context ctx;
+        Bridge(Context c) { ctx = c.getApplicationContext(); }
+
+        @JavascriptInterface public boolean hasKey() { return !Lara.apiKey(ctx).isEmpty(); }
+
+        @JavascriptInterface public void setKey(String k) { Lara.setApiKey(ctx, k); Lara.scheduleBriefs(ctx); }
+
+        @JavascriptInterface public String data() { return Lara.data(ctx).toString(); }
+
+        @JavascriptInterface public void saveData(String json) {
+            try { Lara.saveData(ctx, new JSONObject(json)); Lara.scheduleBriefs(ctx); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface public String state() { return Lara.state(ctx).toString(); }
+
+        @JavascriptInterface public void saveState(String json) {
+            try { Lara.saveState(ctx, new JSONObject(json)); Lara.scheduleMeds(ctx); } catch (Exception ignored) { }
+        }
+
+        @JavascriptInterface public void setTaken(String id, boolean taken) { Lara.setTaken(ctx, id, taken); }
+
+        @JavascriptInterface public void ask(String text) {
+            new Thread(() -> reply(Lara.core(ctx).chat(text))).start();
+        }
+
+        /** Runs a check-in now (morning, evening or check) and shows it in the chat. */
+        @JavascriptInterface public void brief(String kind) {
+            new Thread(() -> reply(Lara.core(ctx).brief(kind, true))).start();
+        }
+
+        /** True once if the app was opened from a notification. */
+        @JavascriptInterface public boolean openedFromNotification() { boolean o = openChat; openChat = false; return o; }
+
+        @JavascriptInterface public void testNotification() {
+            Lara.notifyLara(ctx, "هلا 👋 هذا تنبيه تجريبي من لارا. إذا وصلك فكل شيء تمام.");
+        }
+    }
+}

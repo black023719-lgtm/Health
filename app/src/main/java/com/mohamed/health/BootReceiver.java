@@ -7,6 +7,6 @@ import android.content.Intent;
 public class BootReceiver extends BroadcastReceiver {
     @Override
     public void onReceive(Context c, Intent in) {
-        if (Intent.ACTION_BOOT_COMPLETED.equals(in.getAction())) { Reminders.scheduleAll(c); Lara.scheduleAll(c); }
+        if (Intent.ACTION_BOOT_COMPLETED.equals(in.getAction())) Reminders.scheduleAll(c);
     }
 }

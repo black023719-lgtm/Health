@@ -18,15 +18,19 @@ jobs:
         with:
           gradle-version: '8.9'
       - run: gradle assembleDebug --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Health.apk
+      - run: |
+          cp app/build/outputs/apk/debug/app-debug.apk Health.apk
+          cp lara/build/outputs/apk/debug/lara-debug.apk Lara.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: Health
-          path: Health.apk
+          name: apks
+          path: |
+            Health.apk
+            Lara.apk
       - name: Publish download link
         if: github.ref == 'refs/heads/main'
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Health.apk --target main --title "Health 3.9" --notes-file release-notes.md
+          gh release create latest Health.apk Lara.apk --target main --title "Health 3.10 + Lara 1.0" --notes-file release-notes.md
