@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.mohamed.store'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.mohamed.store'
+        minSdk 26
+        targetSdk 34
+        versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1') + 200
+        versionName '1.0'
+    }
+    signingConfigs {
+        fixed {
+            storeFile file('../app/health.keystore')
+            storePassword 'healthapp'
+            keyAlias 'health'
+            keyPassword 'healthapp'
+        }
+    }
+    buildTypes {
+        debug { signingConfig signingConfigs.fixed }
+        release { signingConfig signingConfigs.fixed }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    packaging {
+        resources {
+            excludes += ['META-INF/DEPENDENCIES', 'META-INF/LICENSE*', 'META-INF/NOTICE*', 'META-INF/INDEX.LIST']
+            pickFirsts += ['META-INF/versions/9/OSGI-INF/MANIFEST.MF', 'META-INF/versions/9/module-info.class']
+        }
+    }
+}
+
+dependencies {
+    implementation 'com.anthropic:anthropic-java:3.17.0'
+}
