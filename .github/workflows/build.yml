@@ -35,4 +35,4 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           gh release delete latest --yes --cleanup-tag || true
-          gh release create latest Health.apk Medusa.apk Store.apk --target main --title "Health 3.10 + Medusa 2.2 + Store 1.0" --notes-file release-notes.md
+          gh release create latest Health.apk Medusa.apk Store.apk --target main --title "Health 3.10 + Medusa 2.2 + Store 2.0" --notes-file release-notes.md

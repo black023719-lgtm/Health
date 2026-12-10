@@ -3,175 +3,102 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
-<title>مدير المتجر الإلكتروني</title>
-<meta name="description" content="تطبيق لإدارة متجر Shopify بالعربية: لوحة تعرض المنتجات والمخزون والطلبات، ومساعد ذكي يضيف المنتجات ويحلل المبيعات ويكتب محتوى تيك توك وإنستغرام وردود العملاء. واجهة هاتف بأزرار مهام سريعة ومحادثة، وكل تغيير في المتجر يحتاج موافقة.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&display=swap" rel="stylesheet">
+<title>مدير المتجر</title>
 <style>
-/* VOICE: مكتب تخطيط هادئ وعملي، كلام قصير وأرقام واضحة
-   IDEA: دفتر مدير المتجر: جدول مسطّر بعناية وأوامر عمل
-   PICTURE: لوحة الأرقام وجدول المخزون هما الصورة، ثم المحادثة
-   COLOUR and TYPE: حجر #e7e4df، أسود، طوبي #c8371e، ألواح بيضاء؛ ليلاً #171513. IBM Plex Sans Arabic
-   LAYOUT: عمود واحد للهاتف، شريط تبويب سفلي، عمودان فوق 900px */
-:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--panel:light-dark(#fff,#211e1b);--line:light-dark(#d4cfc7,#38332e);--mute:light-dark(#6b645c,#a69f96);--acc:#c8371e;--accs:light-dark(#fbe9e5,#3a1d17);--ok:light-dark(#1f6b3a,#7fd19b)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+/* VOICE: محادثة هادئة مع مساعد يعرف المتجر، جمل قصيرة
+   IDEA: محادثة مراسلة مع موظف المتجر: هو يتكلم ويعمل، وأنت توافق
+   PICTURE: المحادثة نفسها تملأ الشاشة، والصورة الرمزية للوكيل في الأعلى
+   COLOUR and TYPE: حجر #e7e4df، أسود، طوبي #c8371e، ألواح بيضاء؛ ليلاً #171513. خط النظام العربي
+   LAYOUT: شريط علوي ثابت، المحادثة، أزرار المهام فوق مربع الكتابة */
+:root{color-scheme:light dark;--bg:light-dark(#e7e4df,#171513);--ink:light-dark(#141210,#ece8e2);--panel:light-dark(#fff,#221f1c);--line:light-dark(#d4cfc7,#38332e);--mute:light-dark(#6b645c,#a69f96);--acc:#c8371e;--accs:light-dark(#fbe9e5,#3a1d17);--ok:light-dark(#1f6b3a,#7fd19b)}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic",system-ui,sans-serif;overflow-x:clip;padding-bottom:76px}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Arabic","Noto Sans Arabic",system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
 button,textarea,input{font:inherit;color:inherit}
-button{cursor:pointer;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);padding:0 14px}
-button:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button{cursor:pointer;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--panel);padding:0 14px}
+button:focus-visible,textarea:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .pri{background:var(--acc);border-color:var(--acc);color:#fff;font-weight:600}
-header{padding:20px max(5vw,16px) 8px;display:flex;align-items:end;justify-content:space-between;gap:12px;flex-wrap:wrap}
-h1{font-size:clamp(26px,6vw,40px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
-.sub{color:var(--mute);font-size:14px;margin:4px 0 0}
-main{max-width:1240px;margin:auto;padding:0 max(4vw,12px)}
-.view{display:none}.view.on{display:block}
-.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:12px 0}
-.kpi{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
-.kpi b{display:block;font-size:clamp(26px,6vw,36px);line-height:1.1;font-variant-numeric:tabular-nums}
-.kpi span{color:var(--mute);font-size:13px}
-.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px;margin:12px 0}
-.card h2{font-size:19px;margin:0 0 8px}
-.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
-.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:12px}
-table{width:100%;border-collapse:collapse;font-size:15px}
-th,td{text-align:start;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
-th{color:var(--mute);font-weight:600;font-size:13px}
-td.n{text-align:end;font-variant-numeric:tabular-nums;white-space:nowrap}
-.tag{display:inline-block;font-size:12px;padding:1px 8px;border-radius:99px;background:var(--accs);color:var(--acc);white-space:nowrap}
-.tag.g{background:transparent;border:1px solid var(--line);color:var(--mute)}
-.tasks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
-.tasks button{height:auto;padding:12px;text-align:start;line-height:1.35}
-.tasks b{display:block;font-size:15px}.tasks small{color:var(--mute);font-size:13px}
-.note{font-size:13px;color:var(--mute)}
-.err{background:var(--accs);color:var(--acc);border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
-.scroll{overflow-x:auto}
-#log{display:flex;flex-direction:column;gap:10px;margin:12px 0;min-height:200px}
-.msg{max-width:92%;padding:10px 14px;border-radius:14px;overflow-wrap:anywhere}
+.top{display:flex;align-items:center;gap:12px;padding:10px 14px;background:var(--panel);border-bottom:1px solid var(--line)}
+.av{width:44px;height:44px;border-radius:50%;background:var(--acc);display:grid;place-items:center;flex:none;position:relative}
+.av svg{width:30px;height:30px}
+.av i{position:absolute;bottom:1px;inset-inline-start:1px;width:12px;height:12px;border-radius:50%;background:#2fb463;border:2px solid var(--panel)}
+.av.busy i{background:#e0a100}
+.who{flex:1}.who b{display:block;font-size:18px;line-height:1.2}.who small{color:var(--mute);font-size:13px}
+.icon{width:44px;padding:0;border:0;background:transparent;font-size:22px}
+#log{flex:1;overflow-y:auto;padding:14px 12px 6px;display:flex;flex-direction:column;gap:10px}
+.msg{max-width:88%;padding:10px 14px;border-radius:16px;overflow-wrap:anywhere}
 .msg.u{align-self:flex-start;background:var(--acc);color:#fff;border-end-start-radius:4px}
-.msg.a{align-self:flex-end;background:var(--panel);border:1px solid var(--line);border-end-end-radius:4px;width:92%}
-.msg.t{align-self:center;font-size:13px;color:var(--mute);padding:2px}
-.msg p{margin:0 0 8px}.msg ul,.msg ol{margin:0 0 8px;padding-inline-start:20px}.msg h3{font-size:16px;margin:8px 0 4px}
+.msg.a{align-self:flex-end;background:var(--panel);border:1px solid var(--line);border-end-end-radius:4px}
+.msg.t{align-self:center;font-size:13px;color:var(--mute);padding:2px 8px;text-align:center;max-width:95%}
+.msg p{margin:0 0 8px}.msg p:last-of-type{margin-bottom:0}.msg ul,.msg ol{margin:0 0 8px;padding-inline-start:20px}.msg h3{font-size:16px;margin:8px 0 4px}
 .msg pre{background:var(--bg);padding:8px;border-radius:8px;overflow-x:auto;direction:ltr;text-align:left;font-size:13px}
-.msg .cp{min-height:36px;font-size:13px;margin-top:4px}
-.composer{position:sticky;bottom:76px;background:var(--bg);padding:8px 0;display:flex;gap:8px;align-items:end}
-.composer textarea{flex:1;min-height:48px;max-height:160px;resize:vertical;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font-size:16px}
-nav{position:fixed;bottom:0;inset-inline:0;display:flex;background:var(--panel);border-top:1px solid var(--line);padding:6px max(4vw,8px) calc(6px + env(safe-area-inset-bottom));gap:6px;z-index:5}
-nav button{flex:1;border:0;background:transparent;font-weight:600;color:var(--mute)}
-nav button[aria-current=true]{color:var(--acc);background:var(--accs)}
-dialog{border:0;border-radius:16px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 24px);padding:18px}
+.msg table{border-collapse:collapse;font-size:14px;margin:4px 0}.msg th,.msg td{border-bottom:1px solid var(--line);padding:4px 6px;text-align:start}
+.msg a{color:var(--acc)}.scroll{overflow-x:auto}
+.cp{min-height:34px;font-size:13px;margin-top:6px;padding:0 10px}
+.typing{display:flex;gap:4px;align-items:center;padding:12px 16px}
+.typing span{width:7px;height:7px;border-radius:50%;background:var(--mute);animation:b 1.2s infinite}
+.typing span:nth-child(2){animation-delay:.2s}.typing span:nth-child(3){animation-delay:.4s}
+@keyframes b{0%,60%,100%{opacity:.3}30%{opacity:1}}
+@media(prefers-reduced-motion:reduce){.typing span{animation:none}}
+.chips{display:flex;gap:8px;overflow-x:auto;padding:6px 12px;scrollbar-width:none}
+.chips button{flex:none;min-height:38px;border-radius:99px;font-size:14px;padding:0 14px}
+.bar{display:flex;gap:8px;align-items:end;padding:6px 12px calc(10px + env(safe-area-inset-bottom));background:var(--bg)}
+.bar textarea{flex:1;min-height:48px;max-height:140px;resize:none;padding:11px 14px;border-radius:22px;border:1px solid var(--line);background:var(--panel);font-size:16px}
+.round{width:48px;height:48px;border-radius:50%;padding:0;flex:none;display:grid;place-items:center}
+.round svg{width:22px;height:22px}#send svg{transform:scaleX(-1)}
+dialog{border:0;border-radius:18px;background:var(--panel);color:var(--ink);max-width:560px;width:calc(100% - 20px);max-height:90vh;padding:18px}
 dialog::backdrop{background:#0008}
-dialog pre{direction:ltr;text-align:left;background:var(--bg);padding:8px;border-radius:8px;max-height:200px;overflow:auto;font-size:12px}
-.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:r 1s linear infinite;vertical-align:middle}
-@keyframes r{to{transform:rotate(360deg)}}
-@media(prefers-reduced-motion:reduce){.spin{animation:none}}
-@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
-@media(max-width:600px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}table{font-size:14px}}
+dialog h2{margin:0 0 8px;font-size:19px}
+dialog pre{direction:ltr;text-align:left;background:var(--bg);padding:8px;border-radius:8px;max-height:200px;overflow:auto;font-size:12px;white-space:pre-wrap}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .field{display:block;margin:0 0 14px}.field span{display:block;font-weight:600;font-size:15px;margin-bottom:4px}
 .field input{width:100%;min-height:48px;padding:10px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-size:16px;direction:ltr;text-align:left}
-.field small{display:block;color:var(--mute);font-size:13px;margin-top:4px}
+.field small,.note{display:block;color:var(--mute);font-size:13px;margin-top:4px}
 .ok{color:var(--ok);font-weight:600}.no{color:var(--acc);font-weight:600}
-.steps{padding-inline-start:20px;margin:6px 0 0;font-size:14px}.steps li{margin-bottom:4px}
 </style>
 </head>
 <body>
-<header>
-  <div><h1>مدير المتجر الإلكتروني</h1><p class="sub" id="shop">جارٍ الاتصال بالمتجر…</p></div>
-  <button id="refresh" type="button">تحديث البيانات</button>
-</header>
-<main>
-<section class="view on" id="v-home">
-  <div id="setup-hint"></div>
-  <div class="kpis">
-    <div class="kpi"><b id="k-active">—</b><span>منتجات نشطة</span></div>
-    <div class="kpi"><b id="k-low">—</b><span>مخزون منخفض (≤ 5)</span></div>
-    <div class="kpi"><b id="k-orders">—</b><span>طلبات آخر 30 يوماً</span></div>
-    <div class="kpi"><b id="k-rev">—</b><span>مبيعات آخر 30 يوماً</span></div>
-  </div>
-  <div id="home-err"></div>
-  <div class="grid2">
-    <div class="card"><h2>المنتجات والمخزون</h2><p class="note" id="p-note">الأقل مخزوناً أولاً.</p>
-      <div class="scroll"><table><thead><tr><th>المنتج</th><th>الحالة</th><th style="text-align:end">السعر</th><th style="text-align:end">المخزون</th></tr></thead><tbody id="ptab"><tr><td colspan="4" class="note">لم تُحمَّل بعد.</td></tr></tbody></table></div>
-    </div>
-    <div class="card"><h2>مهام الوكيل</h2><p class="note">اختر مهمة وسيبدأ المساعد بها.</p>
-      <div class="tasks" id="tasks"></div>
-    </div>
-  </div>
-</section>
-<section class="view" id="v-chat">
-  <div id="log"><div class="msg t">اكتب طلبك أو اختر مهمة من الرئيسية. أي تغيير في المتجر يظهر لك أولاً لتوافق عليه.</div></div>
-  <div class="composer"><textarea id="inp" rows="2" placeholder="مثال: أضف هذا المنتج من المورد… أو الصق رسالة العميل"></textarea><button class="pri" id="send" type="button">إرسال</button></div>
-  <div class="row" style="margin-bottom:8px"><button id="clear" type="button">محادثة جديدة</button></div>
-</section>
-<section class="view" id="v-set">
-  <div class="card"><h2>الاتصال بالمتجر</h2>
-    <p class="note">الحالة: <span id="st-shop"></span></p>
-    <label class="field"><span>رابط المتجر</span><input id="f-shop" placeholder="lailora-3.myshopify.com" autocomplete="off"><small>اسم المتجر في Shopify، مثل lailora-3.myshopify.com</small></label>
-    <label class="field"><span>مفتاح Admin API (اختياري)</span><input id="f-token" type="password" placeholder="shpat_…" autocomplete="off"><small>إن كان عندك مفتاح يبدأ بـ shpat_ فضعه هنا ويكفي.</small></label>
-    <p class="note" style="margin:-4px 0 10px">أو بدلاً منه بيانات تطبيق من Dev Dashboard:</p>
-    <label class="field"><span>Client ID</span><input id="f-cid" autocomplete="off"></label>
-    <label class="field"><span>Client secret</span><input id="f-secret" type="password" autocomplete="off"></label>
-    <details><summary class="note">كيف أحصل عليها؟</summary><ol class="steps">
-      <li>افتح dev.shopify.com وأنشئ تطبيقاً (Create app).</li>
-      <li>في الإصدار (Version) فعّل صلاحيات Admin API: read/write products، read orders، read/write inventory.</li>
-      <li>انشر الإصدار ثم ثبّت التطبيق على متجرك (Install app).</li>
-      <li>من Settings انسخ Client ID وClient secret وضعهما هنا.</li></ol></details>
-  </div>
-  <div class="card"><h2>مفتاح Claude</h2>
-    <p class="note">الحالة: <span id="st-claude"></span></p>
-    <label class="field"><span>Claude API key</span><input id="f-claude" type="password" placeholder="sk-ant-…" autocomplete="off"><small>من console.anthropic.com ← API keys. يبقى في جوالك فقط، ويُدفع حسب الاستعمال.</small></label>
-  </div>
-  <div class="row"><button class="pri" id="save" type="button">حفظ</button><button id="test" type="button">اختبار الاتصال</button></div>
+<div class="top">
+  <div class="av" id="av"><svg viewBox="0 0 108 108" aria-hidden="true"><path fill="#fff" d="M36,44h36l-3,30a4,4 0,0 1,-4 4H43a4,4 0,0 1,-4 -4z"/><path stroke="#fff" stroke-width="5" fill="none" d="M45,48v-8a9,9 0,0 1,18 0v8"/><path fill="#c8371e" d="M46,60h16v4H46z"/></svg><i></i></div>
+  <div class="who"><b>مدير المتجر</b><small id="state">وكيل Claude · Shopify وGmail</small></div>
+  <button class="icon" id="new" type="button" aria-label="محادثة جديدة" title="محادثة جديدة">＋</button>
+  <button class="icon" id="gear" type="button" aria-label="الإعدادات" title="الإعدادات">⚙︎</button>
+</div>
+<div id="log" aria-live="polite"></div>
+<div class="chips" id="chips"></div>
+<div class="bar">
+  <button class="round" id="mic" type="button" aria-label="تكلّم"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+  <textarea id="inp" rows="1" placeholder="اكتب للوكيل…"></textarea>
+  <button class="round pri" id="send" type="button" aria-label="إرسال"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12 22 3 18 21 12 14z"/></svg></button>
+</div>
+
+<dialog id="dlg"><h2>الوكيل يطلب موافقتك</h2><p id="dlg-sum" style="margin:0 0 8px"></p><details><summary class="note">التفاصيل</summary><pre id="dlg-code"></pre></details><div class="row"><button class="pri" id="dlg-ok" type="button">موافق</button><button id="dlg-no" type="button">رفض</button></div></dialog>
+
+<dialog id="set"><h2>الإعدادات</h2>
+  <label class="field"><span>مفتاح Claude API</span><input id="f-claude" type="password" placeholder="sk-ant-…" autocomplete="off"><small id="st-claude"></small><small>من platform.claude.com ← API keys، من نفس الحساب الذي أنشأت فيه الوكيل. يبقى في جوالك فقط.</small></label>
+  <label class="field"><span>معرّف الوكيل</span><input id="f-agent" autocomplete="off"><small>جاهز من ملف الوكيل الذي أرسلته؛ لا تغيّره إلا إن أنشأت وكيلاً آخر.</small></label>
+  <label class="field"><span>معرّف البيئة</span><input id="f-env" autocomplete="off"></label>
+  <p class="note" style="margin:0 0 4px"><b>حسابات Shopify وGmail (Vaults):</b></p>
+  <p class="note" id="vaults">—</p>
+  <p class="note">يربط الوكيل كل الـ Vaults في حسابك بكل محادثة جديدة. إن لم تجد شيئاً فاربط Shopify وGmail من platform.claude.com ← Managed Agents ← Vaults.</p>
+  <div class="row"><button class="pri" id="save" type="button">حفظ</button><button id="close" type="button">إغلاق</button></div>
   <p class="note" id="save-msg" role="status"></p>
-  <p class="note">الحقول تبقى فارغة بعد الحفظ حفاظاً على السرية؛ اترك الحقل فارغاً ليبقى المحفوظ كما هو.</p>
-</section>
-</main>
-<nav><button id="t-home" aria-current="true" type="button">الرئيسية</button><button id="t-chat" aria-current="false" type="button">المساعد</button><button id="t-set" aria-current="false" type="button">الإعدادات</button></nav>
-<dialog id="dlg"><h2 style="margin:0 0 6px;font-size:19px">موافقة على تغيير في المتجر</h2><p id="dlg-sum" style="margin:0 0 8px"></p><details><summary class="note">التفاصيل التقنية</summary><pre id="dlg-code"></pre></details><div class="row" style="margin-top:12px"><button class="pri" id="dlg-ok" type="button">موافق، نفّذ</button><button id="dlg-no" type="button">رفض</button></div></dialog>
+</dialog>
 <script>
 {
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const A=window.Android||null;
-const TASKS=[
- ['إضافة منتج مورد','أعطني رابط المنتج أو بياناته','أريد إضافة منتج من مورد إلى متجري. اسألني عن بياناته (الاسم، التكلفة، الصور، المتغيرات) ثم اقترح عنواناً ووصفاً إنجليزياً جديداً وسعراً بهامش 30% على الأقل، واعرض المسودة قبل الإضافة.'],
- ['تحليل السوق','الأكثر مبيعاً واقتراحات','حلّل مبيعات متجري في آخر 30 يوماً، وابحث في الإنترنت عن المنتجات الرائجة حالياً في أقسام متجري، واقترح 5 منتجات جديدة مع المصادر.'],
- ['مراقبة المخزون','النواقص والأسعار','راجع كل المنتجات: المخزون المنخفض، المنتجات بلا مخزون، المسودات والمؤرشفة، والأسعار الغريبة. أعطني قائمة تنبيهات مرتبة بالأولوية.'],
- ['محتوى تيك توك','نصوص وهاشتاقات وفيديو','اكتب 3 أفكار فيديو تيك توك لأفضل منتجات متجري، مع نص الفيديو مشهداً مشهداً، ونص المنشور، والهاشتاقات. سلّمها مسودات جاهزة.'],
- ['منشور إنستغرام','تعليق وهاشتاقات','اكتب منشورين لإنستغرام (منشور عادي وستوري) لمنتج من متجري تختاره أنت وتذكر سبب اختياره، مع التعليق والهاشتاقات.'],
- ['رد على عميل','الصق رسالة العميل','سألصق لك رسالة عميل. اقرأ بيانات طلبه من المتجر إن ذكر رقم الطلب، ثم اكتب رداً مهذباً ودقيقاً بلغته لأنسخه وأرسله من Gmail.\n\nرسالة العميل:\n']
+const log=$('#log');
+const CHIPS=[
+ ['🛒 إضافة منتج','أريد إضافة منتج من مورد إلى متجري. اسألني عن بياناته ثم اعرض المسودة (العنوان، الوصف، السعر بهامش 30% على الأقل) قبل الإضافة.'],
+ ['📈 تحليل السوق','حلّل مبيعات متجري في آخر 30 يوماً، وابحث عن المنتجات الرائجة الآن في أقسام متجري، واقترح 5 منتجات جديدة مع المصادر.'],
+ ['📦 المخزون','راجع كل المنتجات: المخزون المنخفض، المنتجات بلا مخزون، المسودات، والأسعار الغريبة. أعطني تنبيهات مرتبة بالأولوية.'],
+ ['🎬 تيك توك','اكتب 3 أفكار فيديو تيك توك لأفضل منتجات متجري: النص مشهداً مشهداً، ونص المنشور، والهاشتاقات.'],
+ ['📸 إنستغرام','اكتب منشوراً وستوري لإنستغرام لمنتج تختاره من متجري، مع التعليق والهاشتاقات.'],
+ ['✉️ رسائل العملاء','اقرأ آخر رسائل العملاء في Gmail المتعلقة بالمتجر، ولخّصها، واكتب مسودة رد لكل رسالة. لا ترسل شيئاً قبل موافقتي.']
 ];
-const ST={ACTIVE:'نشط',DRAFT:'مسودة',ARCHIVED:'مؤرشف'};
-const money=(a,c)=>{const n=Number(a);if(!isFinite(n))return '—';try{return new Intl.NumberFormat('en-US',{style:'currency',currency:c||'USD',maximumFractionDigits:2}).format(n)}catch{return n.toFixed(2)+' '+(c||'')}};
 
-/* ---- Shopify عبر الجسر ---- */
-const pend={};let seq=0;
-window.onShop=(id,ok,text)=>{const p=pend[id];if(!p)return;delete pend[id];ok?p.res(text):p.rej(new Error(text))};
-function gql(query,variables){return new Promise((res,rej)=>{if(!A)return rej(new Error('افتح التطبيق على الهاتف.'));const id='q'+(++seq);pend[id]={res,rej};A.shopify(id,query,variables?JSON.stringify(variables):'')}).then(t=>{const j=JSON.parse(t);if(j.errors&&!j.data){const m=Array.isArray(j.errors)?j.errors.map(x=>x.message).join('؛ '):String(j.errors);throw new Error('رفض Shopify الطلب: '+m)}if(j.errors&&j.data&&Object.values(j.data).some(v=>v===null)){throw new Error(j.errors.map(x=>x.message).join('؛ '))}return j.data})}
-const status=()=>{try{return JSON.parse(A.status())}catch{return {claude:false,shop:'',shopify:false}}};
-
-async function loadHome(){
-  const st=A?status():{};const he=$('#home-err');he.innerHTML='';
-  if(!st.shop||!st.shopify){$('#shop').textContent='غير متصل';$('#setup-hint').innerHTML='<div class="card"><h2>ابدأ من هنا</h2><p>أدخل رابط متجرك ومفتاح Shopify ومفتاح Claude من الإعدادات.</p><button class="pri" type="button" id="go-set">افتح الإعدادات</button></div>';$('#go-set').onclick=()=>tab('set');return}
-  $('#setup-hint').innerHTML='';$('#refresh').disabled=true;$('#refresh').innerHTML='<span class="spin"></span> تحديث';
-  try{const d=await gql('{shop{name currencyCode plan{displayName}}}');$('#shop').textContent=[d.shop.name,'الخطة: '+d.shop.plan.displayName,'العملة: '+d.shop.currencyCode].join(' · ')}catch(e){$('#shop').textContent='غير متصل';he.innerHTML='<div class="err">'+esc(e.message)+'</div>'}
-  try{
-    const d=await gql('{products(first:100,sortKey:INVENTORY_TOTAL){nodes{title status totalInventory tracksInventory priceRangeV2{minVariantPrice{amount currencyCode}}} pageInfo{hasNextPage}}}');
-    const ps=d.products.nodes;const act=ps.filter(p=>p.status==='ACTIVE');const low=act.filter(p=>p.tracksInventory!==false&&p.totalInventory<=5);
-    $('#k-active').textContent=act.length;$('#k-low').textContent=low.length;
-    $('#p-note').textContent=`${ps.length}${d.products.pageInfo.hasNextPage?'+':''} منتجاً، الأقل مخزوناً أولاً.`;
-    $('#ptab').innerHTML=ps.length?ps.slice(0,25).map(p=>{const pr=p.priceRangeV2.minVariantPrice;const lw=p.status==='ACTIVE'&&p.totalInventory<=5;return `<tr><td>${esc(p.title)}</td><td><span class="tag ${p.status==='ACTIVE'?'':'g'}">${esc(ST[p.status]||p.status)}</span></td><td class="n">${esc(money(pr.amount,pr.currencyCode))}</td><td class="n" style="${lw?'color:var(--acc);font-weight:700':''}">${esc(Number(p.totalInventory).toLocaleString('en-US'))}</td></tr>`}).join(''):'<tr><td colspan="4" class="note">لا توجد منتجات بعد.</td></tr>';
-  }catch(e){$('#ptab').innerHTML='<tr><td colspan="4"><div class="err">'+esc(e.message)+'</div></td></tr>'}
-  try{
-    const dt=new Date(Date.now()-30*864e5);const ds=`${dt.getFullYear()}-${String(dt.getMonth()+1).padStart(2,'0')}-${String(dt.getDate()).padStart(2,'0')}`;
-    const d=await gql(`{orders(first:100,query:"created_at:>=${ds}"){nodes{totalPriceSet{shopMoney{amount currencyCode}}} pageInfo{hasNextPage}}}`);
-    const os=d.orders.nodes;const sum=os.reduce((a,o)=>a+Number(o.totalPriceSet.shopMoney.amount),0);
-    $('#k-orders').textContent=os.length+(d.orders.pageInfo.hasNextPage?'+':'');$('#k-rev').textContent=money(sum,os[0]?.totalPriceSet.shopMoney.currencyCode||'USD');
-  }catch(e){$('#k-orders').textContent='—';$('#k-rev').textContent='—';he.insertAdjacentHTML('beforeend','<div class="err">الطلبات: '+esc(e.message)+'</div>')}
-  $('#refresh').disabled=false;$('#refresh').textContent='تحديث البيانات';
-}
-
-/* ---- markdown بسيط وآمن ---- */
 function md(src){
   const blocks=String(src).split(/```/);let out='';
   blocks.forEach((b,i)=>{if(i%2){out+='<pre>'+esc(b.replace(/^\w*\n/,''))+'</pre>';return}
@@ -189,43 +116,47 @@ function md(src){
     flush()});
   return out;
 }
-
-/* ---- المحادثة ---- */
-let hist=[];try{hist=JSON.parse(localStorage.getItem('sm-hist')||'[]')}catch{}
-const save=()=>{try{localStorage.setItem('sm-hist',JSON.stringify(hist.slice(-40)))}catch{}};
-const log=$('#log');
-function copyText(t){try{if(A)A.copy(t);else navigator.clipboard.writeText(t);return true}catch{return false}}
-function bubble(role,text){const d=document.createElement('div');d.className='msg '+role;if(role==='a'){d.innerHTML=md(text);const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='نسخ';b.onclick=()=>{b.textContent=copyText(text)?'تم النسخ':'تعذّر النسخ'};d.appendChild(b)}else d.textContent=text;log.appendChild(d);d.scrollIntoView({block:'end'});return d}
-hist.forEach(m=>bubble(m.role==='user'?'u':'a',m.content));
-if(hist.length)bubble('t','— جلسة جديدة: المساعد لا يتذكر ما سبق، اذكر له ما يلزم —');
-let busy=null;
-window.onNote=t=>bubble('t',t);
-window.onReply=t=>{if(busy){busy.remove();busy=null}bubble('a',t);if(!/^⚠️/.test(t)){hist.push({role:'assistant',content:t});save()}$('#send').disabled=false};
-window.askApproval=(sum,code)=>{$('#dlg-sum').textContent=sum||'تعديل على المتجر';$('#dlg-code').textContent=code;const dl=$('#dlg');const done=v=>{dl.close();A&&A.answer(v)};$('#dlg-ok').onclick=()=>done(true);$('#dlg-no').onclick=()=>done(false);dl.oncancel=e=>{e.preventDefault()};dl.showModal()};
-function send(text){
-  text=text.trim();if(!text||busy)return;
-  if(!A){bubble('t','افتح التطبيق على الهاتف.');return}
-  if(!status().claude){bubble('t','أدخل مفتاح Claude من الإعدادات أولاً.');return}
-  hist.push({role:'user',content:text});save();bubble('u',text);$('#inp').value='';
-  busy=document.createElement('div');busy.className='msg t';busy.innerHTML='<span class="spin"></span> يفكّر…';log.appendChild(busy);busy.scrollIntoView({block:'end'});
-  $('#send').disabled=true;A.ask(text);
+function bubble(role,text){
+  const d=document.createElement('div');d.className='msg '+role;
+  if(role==='a'){d.innerHTML=md(text);const b=document.createElement('button');b.className='cp';b.type='button';b.textContent='نسخ';b.onclick=()=>{try{A?A.copy(text):navigator.clipboard.writeText(text);b.textContent='تم النسخ'}catch{b.textContent='تعذّر النسخ'}};d.appendChild(b)}
+  else d.textContent=text;
+  log.insertBefore(d,typing.parentNode?typing:null);log.scrollTop=log.scrollHeight;return d;
 }
+const typing=document.createElement('div');typing.className='msg a typing';typing.innerHTML='<span></span><span></span><span></span>';
+let busy=false;
+function setBusy(b){busy=b;$('#av').classList.toggle('busy',b);$('#state').textContent=b?'يعمل الآن…':'وكيل Claude · Shopify وGmail';$('#send').setAttribute('aria-label',b?'إيقاف':'إرسال');$('#send').innerHTML=b?'<svg viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="6" width="12" height="12" rx="2"/></svg>':'<svg viewBox="0 0 24 24" fill="currentColor"><path d="M2 12 22 3 18 21 12 14z"/></svg>';if(b){log.appendChild(typing);log.scrollTop=log.scrollHeight}else typing.remove()}
+function welcome(){log.innerHTML='';bubble('a','أهلاً! أنا **مدير متجرك**. أستطيع إضافة منتجات الموردين، تحليل السوق، مراقبة المخزون، كتابة محتوى تيك توك وإنستغرام، والرد على العملاء في Gmail.\n\nاكتب لي ما تريد أو اختر مهمة من الأسفل. لن أنفّذ أي تغيير أو أرسل أي بريد قبل موافقتك.')}
 
-/* ---- الإعدادات ---- */
-function showStatus(){const s=status();$('#st-shop').innerHTML=s.shop&&s.shopify?'<span class="ok">محفوظ ✓</span> '+esc(s.shop):'<span class="no">غير مكتمل</span>';$('#st-claude').innerHTML=s.claude?'<span class="ok">محفوظ ✓</span>':'<span class="no">غير موجود</span>';if(s.shop)$('#f-shop').placeholder=s.shop}
-$('#save').onclick=()=>{if(!A)return;const m={shop:'#f-shop',token:'#f-token',cid:'#f-cid',secret:'#f-secret',claude:'#f-claude'};let n=0;for(const k in m){const v=$(m[k]).value.trim();if(v){A.set(k,v);$(m[k]).value='';n++}}if($('#f-token').dataset.clear)A.set('token','');showStatus();$('#save-msg').textContent=n?'تم الحفظ.':'لا يوجد شيء جديد للحفظ.';};
-$('#test').onclick=async()=>{$('#save-msg').textContent='جارٍ الاختبار…';try{const d=await gql('{shop{name}}');$('#save-msg').textContent='الاتصال بالمتجر يعمل: '+d.shop.name;loadHome()}catch(e){$('#save-msg').textContent='تعذّر: '+e.message}};
+window.onAgent=t=>bubble('a',t);
+window.onNote=t=>bubble('t',t);
+window.onDone=()=>setBusy(false);
+window.onSpeech=t=>{$('#inp').value=t;grow();$('#inp').focus()};
+window.onHistory=j=>{let a=[];try{a=JSON.parse(j)}catch{}if(!a.length)return;log.innerHTML='';a.forEach(m=>bubble(m.r,m.t))};
+window.askApproval=(sum,code)=>{$('#dlg-sum').textContent=sum;$('#dlg-code').textContent=code||'—';const d=$('#dlg');const done=v=>{d.close();A&&A.answer(v)};$('#dlg-ok').onclick=()=>done(true);$('#dlg-no').onclick=()=>done(false);d.oncancel=e=>e.preventDefault();d.showModal()};
+window.onVaults=j=>{let a=[];try{a=JSON.parse(j)}catch{}const v=$('#vaults');if(a[0]&&a[0].error){v.textContent='تعذّر جلبها: '+a[0].error;return}v.innerHTML=a.length?a.map(x=>'<span class="ok">✓</span> '+esc(x.name||x.id)).join('<br>'):'<span class="no">لا توجد Vaults في حسابك.</span>'};
+const status=()=>{try{return JSON.parse(A.status())}catch{return {}}};
 
-const tab=v=>{for(const x of['home','chat','set']){$('#v-'+x).classList.toggle('on',x===v);$('#t-'+x).setAttribute('aria-current',x===v)}if(v==='set')showStatus();cur=v};
-let cur='home';
-window.appBack=()=>{if($('#dlg').open)return 'stay';if(cur!=='home'){tab('home');return 'stay'}return 'exit'};
-$('#t-home').onclick=()=>tab('home');$('#t-chat').onclick=()=>tab('chat');$('#t-set').onclick=()=>tab('set');
-$('#send').onclick=()=>send($('#inp').value);
-$('#clear').onclick=()=>{if(busy)return;hist=[];save();A&&A.reset();log.innerHTML='<div class="msg t">محادثة جديدة.</div>'};
-$('#refresh').onclick=loadHome;
-$('#tasks').innerHTML=TASKS.map((t,i)=>`<button type="button" data-i="${i}"><b>${esc(t[0])}</b><small>${esc(t[1])}</small></button>`).join('');
-$('#tasks').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const t=TASKS[b.dataset.i];tab('chat');if(t[2].endsWith('\n')){$('#inp').value=t[2];$('#inp').focus();$('#inp').setSelectionRange(t[2].length,t[2].length)}else send(t[2])});
-loadHome();
+function send(){
+  if(busy){A&&A.stop();bubble('t','طلبتَ الإيقاف…');return}
+  const t=$('#inp').value.trim();if(!t)return;
+  if(!A){bubble('t','افتح التطبيق على الهاتف.');return}
+  if(!status().claude){openSet();return}
+  bubble('u',t);$('#inp').value='';grow();setBusy(true);A.ask(t);
+}
+function grow(){const i=$('#inp');i.style.height='auto';i.style.height=Math.min(i.scrollHeight,140)+'px'}
+function openSet(){const s=A?status():{};$('#st-claude').innerHTML=s.claude?'<span class="ok">محفوظ ✓</span>':'<span class="no">غير موجود</span>';$('#f-agent').value=s.agent||'';$('#f-env').value=s.env||'';$('#save-msg').textContent='';$('#vaults').textContent=s.claude?'جارٍ التحميل…':'أدخل المفتاح أولاً.';if(s.claude&&A)A.vaults();$('#set').showModal()}
+$('#save').onclick=()=>{if(!A)return;const s=status();const k=$('#f-claude').value.trim();if(k){A.set('claude',k);$('#f-claude').value=''}const ag=$('#f-agent').value.trim(),en=$('#f-env').value.trim();if(ag!==s.agent)A.set('agent',ag);if(en!==s.env)A.set('env',en);$('#st-claude').innerHTML=status().claude?'<span class="ok">محفوظ ✓</span>':'<span class="no">غير موجود</span>';$('#save-msg').textContent='تم الحفظ.';if(status().claude){$('#vaults').textContent='جارٍ التحميل…';A.vaults()}};
+$('#close').onclick=()=>$('#set').close();
+$('#gear').onclick=openSet;
+$('#new').onclick=()=>{if(busy)return;A&&A.newChat();welcome();bubble('t','محادثة جديدة. الوكيل لن يتذكر ما سبق.')};
+$('#send').onclick=send;
+$('#inp').addEventListener('input',grow);
+$('#mic').onclick=()=>{if(!A||!A.listen())bubble('t','لا توجد خدمة تحويل الصوت إلى نص في هذا الجوال.')};
+$('#chips').innerHTML=CHIPS.map((c,i)=>`<button type="button" data-i="${i}">${esc(c[0])}</button>`).join('');
+$('#chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b||busy)return;$('#inp').value=CHIPS[b.dataset.i][1];grow();send()});
+window.appBack=()=>{if($('#dlg').open)return 'stay';if($('#set').open){$('#set').close();return 'stay'}return 'exit'};
+welcome();
+if(A){const s=status();if(!s.claude)setTimeout(openSet,300);else if(s.session)A.history()}
 }
 </script>
 </body>
