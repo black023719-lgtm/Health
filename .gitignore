@@ -3,3 +3,10 @@ build/
 local.properties
 *.iml
 .idea/
+
+# Signing keys must never be committed
+*.jks
+*.keystore
+*.p12
+*.pfx
+keystore.properties

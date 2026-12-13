@@ -9,18 +9,6 @@ android {
         versionCode Integer.parseInt(System.getenv('GITHUB_RUN_NUMBER') ?: '1') + 200
         versionName '2.0'
     }
-    signingConfigs {
-        fixed {
-            storeFile file('../app/health.keystore')
-            storePassword 'healthapp'
-            keyAlias 'health'
-            keyPassword 'healthapp'
-        }
-    }
-    buildTypes {
-        debug { signingConfig signingConfigs.fixed }
-        release { signingConfig signingConfigs.fixed }
-    }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
@@ -36,3 +24,5 @@ android {
 dependencies {
     implementation 'com.anthropic:anthropic-java:3.17.0'
 }
+
+apply from: rootProject.file('signing.gradle')

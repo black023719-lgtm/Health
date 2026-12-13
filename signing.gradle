@@ -1,0 +1,32 @@
+// The signing key is kept OUTSIDE this repository.
+// It is read from (1) environment variables, used by GitHub Actions,
+// or (2) a local keystore.properties file (ignored by git), used on your own computer.
+// If no key is found, the build still works and uses Android's default debug key.
+def props = new Properties()
+def propsFile = rootProject.file('keystore.properties')
+if (propsFile.exists()) { propsFile.withInputStream { props.load(it) } }
+
+def ksPath  = System.getenv('HEALTH_KEYSTORE_FILE') ?: props.getProperty('storeFile')
+def ksPass  = System.getenv('HEALTH_KEYSTORE_PASSWORD') ?: props.getProperty('storePassword')
+def keyPass = System.getenv('HEALTH_KEY_PASSWORD') ?: props.getProperty('keyPassword') ?: ksPass
+def alias   = System.getenv('HEALTH_KEY_ALIAS') ?: props.getProperty('keyAlias') ?: 'health'
+def ksFile  = ksPath ? rootProject.file(ksPath) : null
+
+if (ksFile != null && ksFile.exists() && ksPass) {
+    android {
+        signingConfigs {
+            fixed {
+                storeFile ksFile
+                storePassword ksPass
+                keyAlias alias
+                keyPassword keyPass
+            }
+        }
+        buildTypes {
+            debug { signingConfig signingConfigs.fixed }
+            release { signingConfig signingConfigs.fixed }
+        }
+    }
+} else {
+    logger.lifecycle("[${project.name}] No private signing key found: using Android's default debug key.")
+}

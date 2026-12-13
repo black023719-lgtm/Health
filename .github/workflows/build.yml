@@ -17,7 +17,19 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Restore private signing key (only if the secrets are set)
+        env:
+          HEALTH_KEYSTORE_BASE64: ${{ secrets.HEALTH_KEYSTORE_BASE64 }}
+        run: |
+          if [ -n "$HEALTH_KEYSTORE_BASE64" ]; then
+            echo "$HEALTH_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/health.keystore"
+            echo "HEALTH_KEYSTORE_FILE=$RUNNER_TEMP/health.keystore" >> "$GITHUB_ENV"
+          else
+            echo "No signing secrets set: building with the default debug key."
+          fi
       - run: gradle assembleDebug --no-daemon
+        env:
+          HEALTH_KEYSTORE_PASSWORD: ${{ secrets.HEALTH_KEYSTORE_PASSWORD }}
       - run: |
           cp app/build/outputs/apk/debug/app-debug.apk Health.apk
           cp lara/build/outputs/apk/debug/lara-debug.apk Medusa.apk
